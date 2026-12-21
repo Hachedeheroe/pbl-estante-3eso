@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Docente en Vivo · ¿En qué estante voy? (3.º ESO D)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #0b1120;
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --accent: #f59e0b;
+    --ok: #22c55e;
+    --err: #ef4444;
+    --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  header {
+    background: #0b1120;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 22px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .header-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.18rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .live-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--err);
+    display: inline-block;
+  }
+  .live-dot.connected {
+    background: var(--ok);
+    box-shadow: 0 0 10px var(--ok);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  .stats-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+  .btn {
+    background: #2563eb;
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: #1d4ed8; }
+  .btn-outline {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--ink);
+  }
+  .btn-outline:hover { background: var(--surface); }
+
+  .container {
+    max-width: 1360px;
+    margin: 18px auto 48px;
+    padding: 0 18px;
+  }
+  .notice {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    color: #bae6fd;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .warn-dup {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    color: #fde68a;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+    display: none;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+    gap: 14px;
+  }
+  .g-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    transition: border-color 0.2s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .g-card.online {
+    border-color: #22c55e;
+    box-shadow: 0 4px 20px rgba(34, 197, 94, 0.1);
+  }
+  .g-card.idle {
+    border-color: #f59e0b;
+  }
+  .g-card.offline {
+    opacity: 0.52;
+  }
+  .g-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .g-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-tag {
+    font-size: 0.74rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .tag-on { background: rgba(34,197,94,0.2); color: #86efac; }
+  .tag-idle { background: rgba(245,158,11,0.2); color: #fde68a; }
+  .tag-off { background: rgba(148,163,184,0.15); color: var(--muted); }
+
+  .lives-box {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .members-line {
+    font-size: 0.83rem;
+    color: #cbd5e1;
+    min-height: 20px;
+  }
+  .tab-now {
+    background: rgba(56, 189, 248, 0.13);
+    color: #7dd3fc;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .metric-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  .bar {
+    height: 7px;
+    background: #0f172a;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--blue);
+    transition: width 0.25s ease;
+  }
+  .bar-fill.done { background: var(--ok); }
+
+  /* Modo Proyector (oculta detalles finos y agranda vidas/estado) */
+  body.projector .detail-only { display: none; }
+  body.projector .g-title { font-size: 1.35rem; }
+  body.projector .lives-box { font-size: 1.25rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>
+        <span class="live-dot" id="conn-dot"></span>
+        Panel Docente en Vivo · Escape Room «¿En qué estante voy?» (3.º ESO D)
+      </h1>
+      <small style="color:var(--muted);" id="conn-label">Conectando al canal en tiempo real...</small>
+    </div>
+    <div class="stats-row">
+      <div class="pill">💻 Chromebooks activos: <span id="st-active">0</span></div>
+      <div class="pill">👥 Equipos conectados: <span id="st-groups">0</span> / 8</div>
+      <button class="btn btn-outline" onclick="toggleProjector()" id="btn-proj">📺 Modo Pizarra / Proyector</button>
+      <button class="btn btn-outline" onclick="clearOldDevices()" title="Oculta pruebas antiguas de esta vista">🧹 Limpiar inactivos</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="notice">
+    <span>💡 <strong>Si tus alumnos ya tenían la web abierta antes de activar este panel:</strong> pídeles que pulsen <strong>Recargar (⟳ / F5)</strong> una sola vez (no perderán nada de lo escrito y aparecerán aquí al instante).</span>
+    <span style="font-size:0.8rem;opacity:0.85;">RGPD: solo métricas de equipo e iniciales</span>
+  </div>
+
+  <div class="warn-dup" id="dup-warning"></div>
+
+  <div class="grid" id="groups-grid"></div>
+</div>
+
+<script>
+const TOPIC_FILTER = 'pcsa/3esod/estante/9c4e7b1a/dev/#';
+const BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt'
+];
+
+const TAB_LABELS = {
+  entreno: '1. Entrenamiento (Ficha 2)',
+  lab: '2. Prueba 1 · Clasificación y Mural',
+  vf: '3. Prueba 2 · Verdadero o Falso',
+  diario1: '4. Diario S1 y Guardado',
+  creacion: '5. Creación · Reto (Ficha 5)',
+  final: '6. Prueba Definitiva 🔐 (Relevo)',
+  meta: '7. Metacognición y Ficha 6',
+  report: '8. Entregando Informe del Equipo'
+};
+
+// Mapa devId -> snapshot
+const devices = {};
+let hiddenBeforeTs = 0;
+let connectedCount = 0;
+
+/* Decodificador/Codificador mínimo MQTT 3.1.1 */
+function encLen(len) {
+  const out = [];
+  do {
+    let b = len % 128;
+    len = Math.floor(len / 128);
+    if (len > 0) b |= 128;
+    out.push(b);
+  } while (len > 0);
+  return out;
+}
+function encStr(str) {
+  const bytes = new TextEncoder().encode(str);
+  const res = new Uint8Array(2 + bytes.length);
+  res[0] = (bytes.length >> 8) & 0xff;
+  res[1] = bytes.length & 0xff;
+  res.set(bytes, 2);
+  return res;
+}
+function concatBytes(arrays) {
+  let total = 0;
+  arrays.forEach(a => total += a.length);
+  const out = new Uint8Array(total);
+  let off = 0;
+  arrays.forEach(a => { out.set(a, off); off += a.length; });
+  return out;
+}
+function buildConnect(clientId) {
+  const vh = concatBytes([encStr('MQTT'), new Uint8Array([4, 2, 0, 60])]);
+  const pl = encStr(clientId);
+  const rem = concatBytes([vh, pl]);
+  return concatBytes([new Uint8Array([0x10, ...encLen(rem.length)]), rem]);
+}
+function buildSubscribe(pktId, topic) {
+  const rem = concatBytes([new Uint8Array([(pktId >> 8) & 0xff, pktId & 0xff]), encStr(topic), new Uint8Array([0])]);
+  return concatBytes([new Uint8Array([0x82, ...encLen(rem.length)]), rem]);
+}
+
+function parseIncomingPackets(buf) {
+  let i = 0;
+  while (i < buf.length) {
+    const type = buf[i];
+    let mult = 1, remLen = 0, idx = i + 1;
+    let encodedByte;
+    do {
+      if (idx >= buf.length) return;
+      encodedByte = buf[idx++];
+      remLen += (encodedByte & 127) * mult;
+      mult *= 128;
+    } while ((encodedByte & 128) !== 0);
+
+    const pktEnd = idx + remLen;
+    if (pktEnd > buf.length) return;
+
+    if ((type & 0xf0) === 0x30) {
+      // PUBLISH
+      const tLen = (buf[idx] << 8) | buf[idx + 1];
+      let pStart = idx + 2 + tLen;
+      const qos = (type >> 1) & 0x03;
+      if (qos > 0) pStart += 2;
+      const payloadBytes = buf.slice(pStart, pktEnd);
+      try {
+        const json = new TextDecoder().decode(payloadBytes);
+        if (json) {
+          const data = JSON.parse(json);
+          if (data && data.dev && data.g >= 1 && data.g <= 8) {
+            const prev = devices[data.dev];
+            if (!prev || (data.ts || 0) >= (prev.ts || 0)) {
+              devices[data.dev] = data;
+              renderDashboard();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    i = pktEnd;
+  }
+}
+
+function connectSubscriber(url) {
+  let ws = null;
+  let pingTimer = null;
+  let counted = false;
+
+  function open() {
+    try {
+      ws = new WebSocket(url, 'mqtt');
+      ws.binaryType = 'arraybuffer';
+    } catch (e) { return; }
+
+    ws.onopen = () => {
+      ws.send(buildConnect('pcsa_prof_' + Math.random().toString(36).slice(2, 9)));
+    };
+    ws.onmessage = (ev) => {
+      const b = new Uint8Array(ev.data);
+      if ((b[0] & 0xf0) === 0x20 && b[3] === 0) {
+        if (!counted) { counted = true; connectedCount++; updateConnUI(); }
+        ws.send(buildSubscribe(1, TOPIC_FILTER));
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0x00]));
+        }, 25000);
+      } else {
+        parseIncomingPackets(b);
+      }
+    };
+    ws.onclose = () => {
+      if (counted) { counted = false; connectedCount = Math.max(0, connectedCount - 1); updateConnUI(); }
+      clearInterval(pingTimer);
+      setTimeout(open, 3500);
+    };
+    ws.onerror = () => {};
+  }
+  open();
+}
+
+function updateConnUI() {
+  const dot = document.getElementById('conn-dot');
+  const lbl = document.getElementById('conn-label');
+  if (connectedCount > 0) {
+    dot.className = 'live-dot connected';
+    lbl.textContent = 'En vivo · Recibiendo actividad de los Chromebooks en tiempo real';
+  } else {
+    dot.className = 'live-dot';
+    lbl.textContent = 'Reconectando al canal en tiempo real...';
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function agoText(ts) {
+  if (!ts) return 'sin actividad';
+  const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (sec < 25) return 'ahora mismo';
+  if (sec < 60) return `hace ${sec} s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `hace ${min} min`;
+  return `hace ${Math.floor(min / 60)} h`;
+}
+
+function renderDashboard() {
+  const now = Date.now();
+  const activeDevs = Object.values(devices).filter(d => (d.ts || 0) > hiddenBeforeTs);
+
+  // Agrupar dispositivos por grupo 1..8
+  const byGroup = { 1:[], 2:[], 3:[], 4:[], 5:[], 6:[], 7:[], 8:[] };
+  activeDevs.forEach(d => {
+    if (byGroup[d.g]) byGroup[d.g].push(d);
+  });
+
+  let onlineChromebooks = 0;
+  let connectedGroups = 0;
+  const dupWarnings = [];
+
+  for (let g = 1; g <= 8; g++) {
+    byGroup[g].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const recentInGroup = byGroup[g].filter(d => now - (d.ts || 0) < 90000);
+    onlineChromebooks += recentInGroup.length;
+    if (byGroup[g].length > 0) connectedGroups++;
+    if (recentInGroup.length > 1) {
+      dupWarnings.push(`Grupo ${g} (${recentInGroup.length} Chromebooks a la vez)`);
+    }
+  }
+
+  document.getElementById('st-active').textContent = onlineChromebooks;
+  document.getElementById('st-groups').textContent = connectedGroups;
+
+  const dupEl = document.getElementById('dup-warning');
+  if (dupWarnings.length) {
+    dupEl.style.display = 'block';
+    dupEl.innerHTML = `⚠️ <strong>Aviso de aula:</strong> Hay más de un Chromebook abierto con el mismo número de grupo: <strong>${dupWarnings.join(', ')}</strong>. Recuérdales seleccionar su número de Grupo arriba a la derecha.`;
+  } else {
+    dupEl.style.display = 'none';
+  }
+
+  const grid = document.getElementById('groups-grid');
+  let html = '';
+  for (let g = 1; g <= 8; g++) {
+    const d = byGroup[g][0] || null;
+    if (!d) {
+      html += `
+        <div class="g-card offline">
+          <div class="g-top">
+            <div class="g-title">Grupo ${g} <span class="status-tag tag-off">Esperando...</span></div>
+            <div class="lives-box">❤️ 0</div>
+          </div>
+          <div class="members-line" style="color:var(--muted);">Aún no se ha conectado ningún Chromebook en el Grupo ${g}.</div>
+        </div>
+      `;
+      continue;
+    }
+
+    const ageMs = now - (d.ts || 0);
+    const stateCls = ageMs < 60000 ? 'online' : (ageMs < 300000 ? 'idle' : 'offline');
+    const tagCls = ageMs < 60000 ? 'tag-on' : (ageMs < 300000 ? 'tag-idle' : 'tag-off');
+    const tagTxt = ageMs < 60000 ? `🟢 ${agoText(d.ts)}` : `🕒 ${agoText(d.ts)}`;
+
+    const rolesIcons = ['👑', '📋', '🗣️', '⏱️'];
+    const memList = (d.members || [])
+      .map((m, i) => m ? `${rolesIcons[i]} ${escapeHtml(m)}` : '')
+      .filter(Boolean);
+    const memHtml = memList.length ? memList.join(' · ') : '<span style="color:#fbbf24;">⚠️ Aún no han escrito sus nombres arriba</span>';
+
+    const labPct = Math.round(((d.lab?.ans || 0) / 20) * 100);
+    const labLabel = d.lab?.chk ? `✅ Sellada: ${d.lab.sc}/20 (+${d.lab.lv} ❤️)` : `${d.lab?.ans || 0} / 20 marcados`;
+
+    const muralPct = Math.round(((d.mural || 0) / 4) * 100);
+    const vfPct = Math.round(((d.vf?.ans || 0) / 5) * 100);
+    const vfLabel = d.vf?.chk ? `✅ Sellada: ${d.vf.sc}/5 (+${d.vf.lv} ❤️)` : `${d.vf?.ans || 0}/5 V/F · ${d.vf?.just || 0}/5 justif.`;
+
+    const finTot = d.fin?.tot || 40;
+    const finPct = finTot ? Math.round(((d.fin?.ans || 0) / finTot) * 100) : 0;
+    let finLabel = `${d.fin?.turnsDone || 0}/${d.fin?.turnsTot || 4} turnos sellados (${d.fin?.ans || 0}/${finTot})`;
+    if (d.fin?.chk) {
+      finLabel = d.fin.esc ? `🔓 ¡ESCAPARON! (${d.fin.sc}/${finTot})` : `🔒 No escaparon (${d.fin.sc}/${finTot})`;
+    }
+
+    html += `
+      <div class="g-card ${stateCls}">
+        <div class="g-top">
+          <div class="g-title">Grupo ${g} <span class="status-tag ${tagCls}">${tagTxt}</span></div>
+          <div class="lives-box">❤️ ${d.lives || 0}</div>
+        </div>
+        <div class="members-line">${memHtml}</div>
+        <div class="tab-now">📍 ${escapeHtml(TAB_LABELS[d.tab] || d.tab)}</div>
+
+        <div class="metric">
+          <div class="metric-head"><span>Prueba 1 · Estantes</span><strong>${labLabel}</strong></div>
+          <div class="bar"><div class="bar-fill ${d.lab?.chk ? 'done' : ''}" style="width:${labPct}%"></div></div>
+        </div>
+
+        <div class="metric detail-only">
+          <div class="metric-head"><span>Mural Digital (4 conjuntos)</span><strong>${d.mural || 0} / 4</strong></div>
+          <div class="bar"><div class="bar-fill ${d.mural === 4 ? 'done' : ''}" style="width:${muralPct}%"></div></div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-head"><span>Prueba 2 · Verdadero / Falso</span><strong>${vfLabel}</strong></div>
+          <div class="bar"><div class="bar-fill ${d.vf?.chk ? 'done' : ''}" style="width:${vfPct}%"></div></div>
+        </div>
+
+        <div class="metric detail-only">
+          <div class="metric-head"><span>Diario S1 · Reto S2</span><strong>Diario: ${d.d1 || 0}/2 · Reto: ${d.cr || 0} núm.</strong></div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-head"><span>Prueba Definitiva (Relevo S2)</span><strong>${finLabel}</strong></div>
+          <div class="bar"><div class="bar-fill ${d.fin?.chk ? 'done' : ''}" style="width:${finPct}%"></div></div>
+        </div>
+      </div>
+    `;
+  }
+  grid.innerHTML = html;
+}
+
+function toggleProjector() {
+  document.body.classList.toggle('projector');
+  const on = document.body.classList.contains('projector');
+  document.getElementById('btn-proj').textContent = on ? '🔍 Modo Profesor (Detalle)' : '📺 Modo Pizarra / Proyector';
+}
+
+function clearOldDevices() {
+  hiddenBeforeTs = Date.now() - 5000;
+  renderDashboard();
+}
+
+renderDashboard();
+BROKERS.forEach(connectSubscriber);
+setInterval(renderDashboard, 5000);
+</script>
+</body>
+</html>

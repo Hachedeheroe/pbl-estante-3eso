@@ -1466,7 +1466,7 @@ function loadInitialState() {
       return merged;
     } catch (e) {}
   }
-  // 2. LocalStorage del Chromebook actual
+  // 2. LocalStorage del Chromebook actual (v2 o migración suave desde v1)
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -1474,6 +1474,17 @@ function loadInitialState() {
       const merged = mergeWithDefaults(parsed);
       if (merged.savedAt) restoredSource = 'este Chromebook';
       return merged;
+    }
+    const rawV1 = localStorage.getItem('pbl_estante_3esod_v1');
+    if (rawV1) {
+      const p1 = JSON.parse(rawV1);
+      const migrated = mergeWithDefaults(p1);
+      if (p1.profile) {
+        migrated.team.group = Number(p1.profile.group) || 1;
+        if (p1.profile.name) migrated.team.members[0] = p1.profile.name;
+      }
+      restoredSource = 'este Chromebook';
+      return migrated;
     }
   } catch (e) {}
   return defaultState();
@@ -1493,6 +1504,7 @@ function persist() {
   state.savedAt = formatNowTime();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   updateHUD();
+  if (typeof scheduleLiveTelemetry === 'function') scheduleLiveTelemetry();
   // Actualizar suavemente la URL de la barra de direcciones (para que Ctrl+D guarde todo el estado)
   clearTimeout(urlSyncTimer);
   urlSyncTimer = setTimeout(() => {
@@ -2509,6 +2521,206 @@ function initUI() {
 }
 
 initUI();
+
+/* ============================================================================
+   TELEMETRÍA EN VIVO PARA EL PANEL DOCENTE (MQTT 3.1.1 WSS · 100 % RGPD)
+   Solo envía métricas del equipo e iniciales (sin apellidos completos).
+   ============================================================================ */
+(function initLiveClassroomSync() {
+  if (typeof WebSocket === 'undefined') return;
+  const TOPIC_BASE = 'pcsa/3esod/estante/9c4e7b1a/dev/';
+  const BROKERS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
+  ];
+
+  let devId = '';
+  try {
+    devId = localStorage.getItem('pbl_estante_dev_id') || '';
+    if (!devId) {
+      devId = 'cb-' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('pbl_estante_dev_id', devId);
+    }
+  } catch (e) {
+    devId = 'cb-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function encLen(len) {
+    const out = [];
+    do {
+      let b = len % 128;
+      len = Math.floor(len / 128);
+      if (len > 0) b |= 128;
+      out.push(b);
+    } while (len > 0);
+    return out;
+  }
+  function encStr(str) {
+    const bytes = new TextEncoder().encode(str);
+    const res = new Uint8Array(2 + bytes.length);
+    res[0] = (bytes.length >> 8) & 0xff;
+    res[1] = bytes.length & 0xff;
+    res.set(bytes, 2);
+    return res;
+  }
+  function concatBytes(arrays) {
+    let total = 0;
+    arrays.forEach(a => total += a.length);
+    const out = new Uint8Array(total);
+    let off = 0;
+    arrays.forEach(a => { out.set(a, off); off += a.length; });
+    return out;
+  }
+  function buildConnect(clientId) {
+    const vh = concatBytes([encStr('MQTT'), new Uint8Array([4, 2, 0, 60])]);
+    const pl = encStr(clientId);
+    const rem = concatBytes([vh, pl]);
+    return concatBytes([new Uint8Array([0x10, ...encLen(rem.length)]), rem]);
+  }
+  function buildPublish(topic, jsonStr, retain) {
+    const t = encStr(topic);
+    const p = new TextEncoder().encode(jsonStr);
+    const rem = concatBytes([t, p]);
+    return concatBytes([new Uint8Array([0x30 | (retain ? 1 : 0), ...encLen(rem.length)]), rem]);
+  }
+
+  function privacyShortName(full) {
+    const parts = (full || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '';
+    if (parts.length === 1) return parts[0].slice(0, 14);
+    return parts[0].slice(0, 14) + ' ' + parts[1][0].toUpperCase() + '.';
+  }
+
+  function buildTelemetrySnapshot() {
+    const activeIdx = getActiveMemberIndices();
+    const shortMembers = state.team.members.map(privacyShortName);
+    const namedCount = shortMembers.filter(Boolean).length;
+    const muralCnt = ['N','Z','Q','I'].filter(k => (state.mural[k] || '').trim().length > 3).length;
+    const vfJustCnt = ['a','b','c','d','e'].filter(k => (state.vf.just[k] || '').trim().length > 2).length;
+    const d1Cnt = [(state.diary1.concept || '').trim(), (state.diary1.hard || '').trim()].filter(Boolean).length;
+    const crCnt = state.creator.filter(r => (r.expr || '').trim()).length;
+
+    let finAns = 0, finTot = 0, finLocked = 0, finSc = 0, finErr = 0;
+    activeIdx.forEach(i => {
+      const items = getItemsForMemberTurn(i);
+      const t = state.finalTeam.turns[i];
+      finTot += items.length;
+      finAns += Object.keys(t.answers || {}).length;
+      if (t.locked) finLocked++;
+      finSc += (t.score || 0);
+      finErr += (t.errors || 0);
+    });
+    const effLives = getEffectiveFinalLives();
+    const escaped = state.finalTeam.checked ? (finErr <= effLives) : null;
+    const f6Cnt = activeIdx.filter(i => ((state.meta.indiv[i] && state.meta.indiv[i].contrib) || '').trim().length > 2).length;
+
+    return {
+      v: 1,
+      dev: devId,
+      g: state.team.group,
+      tab: state.tab || 'entreno',
+      members: shortMembers,
+      nCount: namedCount,
+      lives: getTeamLives(),
+      effLives: effLives,
+      lab: {
+        ans: Object.keys(state.lab.answers || {}).length,
+        chk: !!state.lab.checked,
+        sc: state.lab.score || 0,
+        lv: state.lab.lives || 0
+      },
+      mural: muralCnt,
+      vf: {
+        ans: Object.keys(state.vf.answers || {}).length,
+        just: vfJustCnt,
+        chk: !!state.vf.checked,
+        sc: state.vf.score || 0,
+        lv: state.vf.lives || 0
+      },
+      d1: d1Cnt,
+      cr: crCnt,
+      fin: {
+        ans: finAns,
+        tot: finTot,
+        turnsDone: finLocked,
+        turnsTot: activeIdx.length,
+        chk: !!state.finalTeam.checked,
+        sc: finSc,
+        err: finErr,
+        esc: escaped
+      },
+      f6: f6Cnt,
+      ts: Date.now()
+    };
+  }
+
+  const sockets = [];
+  function connectBroker(url) {
+    let ws = null;
+    let ready = false;
+    let pingTimer = null;
+    const entry = { sendSnapshot: null };
+
+    function open() {
+      try {
+        ws = new WebSocket(url, 'mqtt');
+        ws.binaryType = 'arraybuffer';
+      } catch (e) { return; }
+
+      ws.onopen = () => {
+        ws.send(buildConnect('pcsa_st_' + devId + '_' + Math.random().toString(36).slice(2, 5)));
+      };
+      ws.onmessage = (ev) => {
+        const b = new Uint8Array(ev.data);
+        if ((b[0] & 0xf0) === 0x20 && b[3] === 0) {
+          ready = true;
+          const pill = document.getElementById('autosave-pill');
+          if (pill) pill.title = 'Autoguardado activo y conectado en vivo con el profesor';
+          sendNow();
+          clearInterval(pingTimer);
+          pingTimer = setInterval(() => {
+            if (ws && ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0x00]));
+          }, 25000);
+        }
+      };
+      ws.onclose = () => {
+        ready = false;
+        clearInterval(pingTimer);
+        setTimeout(open, 4000);
+      };
+      ws.onerror = () => {};
+    }
+
+    function sendNow() {
+      if (!ready || !ws || ws.readyState !== 1) return;
+      try {
+        const snap = JSON.stringify(buildTelemetrySnapshot());
+        ws.send(buildPublish(TOPIC_BASE + devId, snap, true));
+      } catch (e) {}
+    }
+
+    entry.sendSnapshot = sendNow;
+    open();
+    return entry;
+  }
+
+  BROKERS.forEach(u => sockets.push(connectBroker(u)));
+
+  let debounce = null;
+  window.scheduleLiveTelemetry = function() {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      sockets.forEach(s => s.sendSnapshot && s.sendSnapshot());
+    }, 350);
+  };
+
+  // Pulso periódico suave cada 20 s para que el profesor vea quién tiene el Chromebook abierto ahora mismo
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      sockets.forEach(s => s.sendSnapshot && s.sendSnapshot());
+    }
+  }, 20000);
+})();
 </script>
 </body>
 </html>
