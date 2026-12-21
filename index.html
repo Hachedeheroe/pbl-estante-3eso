@@ -669,14 +669,20 @@
       <div class="brand-icon">🔐</div>
       <div>
         <h1>ESCAPE ROOM · ¿En qué estante voy?</h1>
-        <small>Matemáticas 3.º ESO D · Números Reales · Edición Chromebook (2 sesiones)</small>
+        <small>Matemáticas 3.º ESO D · 1 Chromebook por equipo · 2 sesiones</small>
       </div>
     </div>
     <div class="hud">
+      <div class="hud-pill" id="autosave-pill" style="background:rgba(22,163,74,0.28);border-color:rgba(134,239,172,0.5);" title="Todo se guarda automáticamente en este Chromebook y puedes copiar el enlace para mañana">
+        💾 <span id="autosave-text">Autoguardado activo</span>
+      </div>
+      <button class="hud-pill" style="cursor:pointer;color:#fff;background:rgba(217,119,6,0.35);border-color:rgba(253,230,138,0.55);" onclick="toggleSessionModal()">
+        🔗 Guardar / Seguir mañana
+      </button>
       <div class="hud-pill lives" title="Vidas acumuladas por el equipo para la prueba final">
         ❤️ Vidas: <span id="hud-lives">0</span> / 10
       </div>
-      <div class="hud-pill" title="Cronómetro del equipo">
+      <div class="hud-pill" title="Cronómetro del equipo (Rol: Cronómetro)">
         ⏱ <span id="timer-display">00:00</span>
         <button class="timer-btn" onclick="startTimer(5)">5m</button>
         <button class="timer-btn" onclick="startTimer(10)">10m</button>
@@ -690,42 +696,80 @@
 
 <div class="container">
 
-  <!-- Barra de identificación del alumno/equipo -->
-  <div class="profile-bar">
-    <div class="field">
-      <label for="st-name">Nombre y apellidos</label>
-      <input type="text" id="st-name" placeholder="Escribe tu nombre completo..." oninput="saveProfile()">
+  <!-- Aviso de sesión restaurada -->
+  <div id="restored-banner" class="callout ok no-print" style="display:none;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:0;margin-bottom:14px;">
+    <span id="restored-banner-text">✅ Sesión del equipo recuperada correctamente. Podéis continuar donde lo dejasteis.</span>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('restored-banner').style.display='none'">Cerrar</button>
+  </div>
+
+  <!-- Panel desplegable para Guardar / Recuperar sesión mañana (incluso en otro Chromebook) -->
+  <div id="session-box" class="card no-print" style="display:none;border:2px solid var(--accent);background:#fffbeb;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+      <div>
+        <h2 style="margin:0;color:#92400e;">💾 Guardar y recuperar la sesión del grupo para mañana</h2>
+        <p class="subtitle" style="margin:4px 0 8px;">
+          • Si mañana usáis <strong>este mismo Chromebook con la misma cuenta</strong>, todo se abrirá solo automáticamente.<br>
+          • <strong>¡IMPORTANTE!</strong> Por si mañana os toca <strong>otro Chromebook del carrito</strong> o entra otro miembro del grupo, copiad este enlace y pegadlo en un <strong>comentario privado de la tarea de Google Classroom</strong> (o guardadlo en marcadores con <code>Ctrl + D</code>):
+        </p>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="toggleSessionModal()">✕ Cerrar</button>
     </div>
-    <div class="field">
-      <label for="st-group">Equipo (G1 – G8)</label>
-      <select id="st-group" onchange="onGroupChange()">
-        <option value="1">Grupo 1</option>
-        <option value="2">Grupo 2</option>
-        <option value="3">Grupo 3</option>
-        <option value="4">Grupo 4</option>
-        <option value="5">Grupo 5</option>
-        <option value="6">Grupo 6</option>
-        <option value="7">Grupo 7</option>
-        <option value="8">Grupo 8</option>
-      </select>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <input type="text" id="session-link-out" readonly style="flex:1;min-width:240px;font-family:monospace;font-size:0.82rem;background:#fff;" placeholder="Pulsa generar enlace...">
+      <button class="btn btn-accent" onclick="copySessionLink()">📋 Copiar enlace de nuestra sesión para mañana</button>
     </div>
-    <div class="field">
-      <label for="st-seat">Puesto individual (Prueba final)</label>
-      <select id="st-seat" onchange="onSeatChange()">
-        <option value="0">Miembro 1 del equipo</option>
-        <option value="1">Miembro 2 del equipo</option>
-        <option value="2">Miembro 3 del equipo</option>
-        <option value="3">Miembro 4 del equipo</option>
-      </select>
+    <div id="session-copy-ok" style="display:none;padding:8px 12px;border-radius:8px;background:#15803d;color:#fff;font-weight:700;margin-bottom:12px;">
+      ✅ ¡Enlace de sesión copiado! Pégalo ahora en un comentario privado de la tarea de Classroom para abrirlo mañana en 1 clic.
     </div>
-    <div class="field">
-      <label for="st-role">Rol cooperativo</label>
-      <select id="st-role" onchange="saveProfile()">
-        <option value="Líder">Líder (organiza y reparte)</option>
-        <option value="Secretario/a">Secretario/a (gestiona entregas)</option>
-        <option value="Portavoz">Portavoz (dudas con el profe)</option>
-        <option value="Cronómetro">Cronómetro (controla el tiempo)</option>
-      </select>
+
+    <div style="border-top:1px dashed #f59e0b;padding-top:10px;">
+      <label style="font-size:0.8rem;font-weight:700;color:#92400e;display:block;margin-bottom:4px;">📥 ¿Tenéis un enlace o código guardado de ayer y estáis en otro Chromebook? Pegadlo aquí:</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="session-code-in" placeholder="Pega aquí el enlace o código de ayer..." style="flex:1;min-width:220px;font-family:monospace;font-size:0.82rem;">
+        <button class="btn btn-primary btn-sm" onclick="restoreFromInput()">🔄 Restaurar sesión de ayer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de identificación de TODOS los integrantes del equipo (1 Chromebook por grupo) -->
+  <div class="card no-print" style="padding:14px 16px;margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <strong style="color:var(--primary);font-size:1rem;">👥 Integrantes y roles del equipo (1 Chromebook por grupo)</strong>
+        <span style="font-size:0.8rem;color:var(--muted);">Si sois 3 en el equipo, dejad el 4.º hueco en blanco.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label for="st-group" style="font-size:0.8rem;font-weight:800;color:var(--primary);">EQUIPO:</label>
+        <select id="st-group" onchange="onGroupChange()" style="padding:6px 10px;border-radius:8px;border:1.5px solid var(--primary);font-weight:700;color:var(--primary);">
+          <option value="1">Grupo 1</option>
+          <option value="2">Grupo 2</option>
+          <option value="3">Grupo 3</option>
+          <option value="4">Grupo 4</option>
+          <option value="5">Grupo 5</option>
+          <option value="6">Grupo 6</option>
+          <option value="7">Grupo 7</option>
+          <option value="8">Grupo 8</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+      <div class="field">
+        <label for="mem-0">👑 1. Líder (organiza y reparte)</label>
+        <input type="text" id="mem-0" placeholder="Nombre y apellidos..." oninput="saveMembers()">
+      </div>
+      <div class="field">
+        <label for="mem-1">📋 2. Secretario/a (gestiona entregas)</label>
+        <input type="text" id="mem-1" placeholder="Nombre y apellidos..." oninput="saveMembers()">
+      </div>
+      <div class="field">
+        <label for="mem-2">🗣️ 3. Portavoz (dudas con el profe)</label>
+        <input type="text" id="mem-2" placeholder="Nombre y apellidos..." oninput="saveMembers()">
+      </div>
+      <div class="field">
+        <label for="mem-3">⏱️ 4. Cronómetro (controla tiempos)</label>
+        <input type="text" id="mem-3" placeholder="Nombre y apellidos (opcional si sois 3)" oninput="saveMembers()">
+      </div>
     </div>
   </div>
 
@@ -736,14 +780,14 @@
       <button class="tab-btn active" data-tab="entreno" onclick="switchTab('entreno')">1. Entreno</button>
       <button class="tab-btn" data-tab="lab" onclick="switchTab('lab')">2. Prueba 1 · Estantes <span class="tab-badge" id="badge-lab">0/20</span></button>
       <button class="tab-btn" data-tab="vf" onclick="switchTab('vf')">3. Prueba 2 · V o F <span class="tab-badge" id="badge-vf">0/5</span></button>
-      <button class="tab-btn" data-tab="diario1" onclick="switchTab('diario1')">4. Diario S1</button>
+      <button class="tab-btn" data-tab="diario1" onclick="switchTab('diario1')">4. Diario S1 y Guardar</button>
     </div>
     <div class="nav-group">
       <span class="nav-group-label">Sesión 2</span>
       <button class="tab-btn" data-tab="creacion" onclick="switchTab('creacion')">5. Creación · Reto</button>
       <button class="tab-btn" data-tab="final" onclick="switchTab('final')">6. Prueba Definitiva 🔐</button>
       <button class="tab-btn" data-tab="meta" onclick="switchTab('meta')">7. Cierre y Ficha 6</button>
-      <button class="tab-btn" data-tab="report" onclick="switchTab('report')">📤 Entregar</button>
+      <button class="tab-btn" data-tab="report" onclick="switchTab('report')">📤 Entregar Equipo</button>
     </div>
   </nav>
 
@@ -751,7 +795,7 @@
   <section id="panel-entreno" class="panel active">
     <div class="card">
       <h2>🎯 Misión Escape Room · Fase de Entrenamiento (5–8 min)</h2>
-      <p class="subtitle">Ya conocéis los conjuntos numéricos de vuestro folio anterior. Ahora empieza el <strong>Escape Room</strong>: tenéis <strong>2 sesiones</strong> para conseguir vidas en equipo y abrir la estantería individual al final.</p>
+      <p class="subtitle">Trabajáis todo el equipo en <strong>un único Chromebook</strong>. Escribid arriba los nombres de todos los integrantes: tenéis <strong>2 sesiones</strong> para ganar vidas juntos y superar el relevo final de estanterías.</p>
 
       <div class="callout warn">
         <strong>Regla de oro del Escape Room:</strong> Cada número debe colocarse siempre en el <strong>estante (conjunto) más pequeño</strong> que lo contiene. Antes de clasificar, <em>simplifica fracciones, calcula raíces exactas y revisa si hay puntos suspensivos</em>.
@@ -782,8 +826,8 @@
         </div>
       </div>
 
-      <h3>Entrenamiento interactivo (Ficha 2)</h3>
-      <p class="subtitle">Haced 5 minutos de calentamiento en equipo con el ejercicio interactivo de Superprof y luego pasad a la Prueba 1.</p>
+      <h3>Entrenamiento interactivo en equipo (Ficha 2)</h3>
+      <p class="subtitle">Haced 5 minutos de calentamiento conjunto con el ejercicio interactivo de Superprof y luego pasad a la Prueba 1.</p>
       <div class="btn-row">
         <a class="btn btn-accent" href="https://www.superprof.es/apuntes/escolar/matematicas/aritmetica/reales/ejercicios-interactivos-de-numeros-reales-i.html" target="_blank" rel="noopener">🌐 Abrir ejercicio interactivo (Superprof)</a>
         <a class="btn btn-outline" href="https://www.youtube.com/watch?v=xOjQ3u7jSLQ" target="_blank" rel="noopener">▶ Vídeo introductorio (hasta 4:15)</a>
@@ -796,7 +840,7 @@
   <section id="panel-lab" class="panel">
     <div class="card">
       <h2>🧪 Prueba 1 · Laboratorio de Clasificación — <span id="lab-group-label">Grupo 1</span> <span class="tab-badge" style="background:var(--accent-soft);color:#92400e;">Hasta 5 ❤️</span></h2>
-      <p class="subtitle"><strong>Juego de la explicación (20 min):</strong> Analizad en equipo los 20 números de vuestro grupo. Colocad cada uno en el <strong>estante más pequeño</strong> que lo contiene. Ganáis <strong>1 vida por cada 4 aciertos</strong> (máximo 5 vidas).</p>
+      <p class="subtitle"><strong>Juego de la explicación (20 min):</strong> Analizad entre todo el equipo los 20 números de vuestro grupo. Colocad cada uno en el <strong>estante más pequeño</strong> que lo contiene. Ganáis <strong>1 vida por cada 4 aciertos</strong> (máximo 5 vidas).</p>
 
       <div class="classify-grid" id="lab-grid"></div>
 
@@ -812,7 +856,7 @@
 
     <div class="card">
       <h2>🎨 Mural Digital del Equipo (Micro puzzle · 8 min)</h2>
-      <p class="subtitle">En lugar de los 4 folios de colores, cada miembro del equipo redacta la definición de <strong>un conjunto numérico</strong> y elige <strong>1 número de vuestra lista</strong> para justificarlo oralmente ante la clase.</p>
+      <p class="subtitle">El Líder reparte un conjunto numérico a cada integrante. Cada uno escribe en el Chromebook la definición de su conjunto y elige <strong>1 número de vuestra lista</strong> para justificarlo.</p>
       <div class="mural-grid">
         <div class="mural-card s-N">
           <strong style="color:var(--col-N);">ℕ · Naturales</strong>
@@ -841,7 +885,7 @@
   <section id="panel-vf" class="panel">
     <div class="card">
       <h2>⚖️ Prueba 2 · Verdadero o Falso (Ficha 4 · 12 min) <span class="tab-badge" style="background:var(--accent-soft);color:#92400e;">Hasta 5 ❤️</span></h2>
-      <p class="subtitle"><strong>Rutina Afirmar–Apoyar–Cuestionar:</strong> Debatid cada frase en equipo. <strong>No vale marcar solo V o F</strong>: debéis escribir una justificación y un ejemplo o contraejemplo. Ganáis <strong>1 vida por cada acierto</strong>.</p>
+      <p class="subtitle"><strong>Rutina Afirmar–Apoyar–Cuestionar:</strong> Debatid cada frase en equipo. <strong>No vale marcar solo V o F</strong>: debéis escribir una justificación consensuada y un ejemplo o contraejemplo. Ganáis <strong>1 vida por cada acierto</strong>.</p>
 
       <div id="vf-container"></div>
 
@@ -850,31 +894,39 @@
         <span id="vf-score-msg" style="font-weight:700;"></span>
       </div>
       <div class="btn-row">
-        <button class="btn btn-outline" onclick="switchTab('diario1')">Siguiente: Diario de Reflexión (fin Sesión 1) →</button>
+        <button class="btn btn-outline" onclick="switchTab('diario1')">Siguiente: Diario S1 y Guardar para mañana →</button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== PANEL 4: DIARIO SESIÓN 1 ==================== -->
+  <!-- ==================== PANEL 4: DIARIO SESIÓN 1 Y GUARDADO PARA MAÑANA ==================== -->
   <section id="panel-diario1" class="panel">
     <div class="card">
-      <h2>📓 Diario de Reflexión · Cierre de la Sesión 1 (5 min)</h2>
-      <p class="subtitle">Antes de cerrar el Chromebook hoy, anota tu reflexión individual. Todo queda guardado automáticamente para tu entrega final.</p>
+      <h2>📓 Diario de Reflexión del Equipo · Cierre de la Sesión 1 (5 min)</h2>
+      <p class="subtitle">Comentad en grupo lo aprendido hoy y anotad vuestras conclusiones antes de guardar la sesión para mañana.</p>
 
       <div class="field" style="margin-bottom:14px;">
-        <label for="d1-concept">1. Anota algún concepto, curiosidad o detalle sobre los números reales que hayas aprendido hoy:</label>
-        <textarea id="d1-concept" rows="3" placeholder="Ej.: Me sorprendió que 4,9 periódico sea igual a 5 y por tanto natural..." oninput="saveDiary()"></textarea>
+        <label for="d1-concept">1. Anotad algún concepto, curiosidad o detalle sobre los números reales que hayáis descubierto hoy como equipo:</label>
+        <textarea id="d1-concept" rows="3" placeholder="Ej.: Nos sorprendió que 4,9 periódico sea igual a 5 y por tanto natural..." oninput="saveDiary()"></textarea>
       </div>
       <div class="field" style="margin-bottom:14px;">
-        <label for="d1-hard">2. ¿Qué actividad te ha resultado más complicada: la clasificación en estantes o el Verdadero/Falso? ¿Por qué?</label>
-        <textarea id="d1-hard" rows="3" placeholder="Explica qué parte te costó más y qué truco usarás para no fallar..." oninput="saveDiary()"></textarea>
+        <label for="d1-hard">2. ¿Qué actividad os ha resultado más complicada: la clasificación en estantes o el Verdadero/Falso? ¿Por qué?</label>
+        <textarea id="d1-hard" rows="3" placeholder="Explicad qué parte os costó más debatir y qué truco usaréis mañana..." oninput="saveDiary()"></textarea>
       </div>
 
-      <div class="callout ok">
-        <strong>¡Sesión 1 completada!</strong> Vuestras vidas acumuladas hasta ahora son: <strong id="s1-lives-summary">0</strong> ❤️. En la Sesión 2 crearéis un reto para otro equipo y os enfrentaréis a la <strong>Prueba Definitiva Individual</strong>.
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="switchTab('creacion')">Ir a Sesión 2: Fase de Creación →</button>
+      <div class="callout warn" style="border-width:2px;">
+        <h3 style="margin:0 0 6px;color:#92400e;">🔒 PASO OBLIGATORIO ANTES DE CERRAR EL CHROMEBOOK HOY (FIN SESIÓN 1)</h3>
+        <p style="margin:0 0 10px;">
+          Vuestras vidas acumuladas para mañana son: <strong id="s1-lives-summary">0</strong> ❤️.<br>
+          En este Chromebook ya está todo guardado automáticamente, <strong>PERO por si mañana os toca otro Chromebook distinto del carrito</strong>, el/la <strong>Secretario/a</strong> debe pulsar este botón y pegar el enlace en un <strong>comentario privado de la tarea de Google Classroom</strong> (o guardarlo en marcadores con <code>Ctrl + D</code>):
+        </p>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-accent" onclick="copySessionLink('s1-copy-feedback')">📋 Copiar enlace de nuestra sesión para abrirlo mañana</button>
+          <button class="btn btn-primary" onclick="switchTab('creacion')">Ir a Sesión 2 (mañana): Fase de Creación →</button>
+        </div>
+        <div id="s1-copy-feedback" style="display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#15803d;color:#fff;font-weight:700;">
+          ✅ ¡Enlace de sesión copiado! Pegadlo en un comentario privado de la tarea de Classroom y mañana continuaréis exactamente aquí en cualquier Chromebook.
+        </div>
       </div>
     </div>
   </section>
@@ -883,7 +935,7 @@
   <section id="panel-creacion" class="panel">
     <div class="card">
       <h2>🛠️ Sesión 2 · Fase de Creación: Reto para otro equipo (Ficha 5 · 12 min)</h2>
-      <p class="subtitle"><strong>Folio giratorio digital:</strong> Cada miembro del equipo inventa 2 o 3 números (8 a 12 en total) jugando al despiste (fracciones aparentes, raíces exactas, decimales sin «...», etc.) y marca su solución. Después pasaréis el <strong>código de reto</strong> al equipo siguiente.</p>
+      <p class="subtitle"><strong>Folio giratorio en el Chromebook:</strong> Pasad el Chromebook por turnos entre los miembros del equipo. Cada integrante inventa 2 o 3 números (8 a 12 en total) jugando al despiste y marca su solución. Después pasaréis el <strong>código de reto</strong> al equipo siguiente.</p>
 
       <div class="sym-bar">
         <span style="font-size:0.82rem;color:var(--muted);align-self:center;margin-right:4px;">Insertar símbolo en la casilla activa:</span>
@@ -915,9 +967,9 @@
 
     <div class="card">
       <h2>🔄 Rondo de Preguntas: Resolver el reto del equipo vecino</h2>
-      <p class="subtitle">Pega el código que te haya pasado el equipo anterior (o carga un reto de reserva si aún no lo tenéis) y clasifica sus números para autoevaluaros antes de la prueba final.</p>
+      <p class="subtitle">Pegad el código que os haya pasado el equipo anterior (o cargad un reto de reserva) y clasificad sus números en parejas para entrenar antes del relevo final.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input type="text" id="peer-code-in" placeholder="Pega aquí el código del otro equipo..." style="flex:1;min-width:220px;font-family:monospace;font-size:0.85rem;">
+        <input type="text" id="peer-code-in" placeholder="Pega aquí el código ESTANTE-... del otro equipo" style="flex:1;min-width:220px;font-family:monospace;font-size:0.85rem;">
         <button class="btn btn-primary btn-sm" onclick="loadPeerChallenge()">Cargar reto</button>
         <button class="btn btn-outline btn-sm" onclick="loadSamplePeerChallenge()">🎲 Cargar reto de reserva</button>
       </div>
@@ -925,21 +977,27 @@
       <div id="peer-area" style="margin-top:14px;"></div>
 
       <div class="btn-row">
-        <button class="btn btn-accent" onclick="switchTab('final')">Siguiente: LA PRUEBA DEFINITIVA INDIVIDUAL 🔐 →</button>
+        <button class="btn btn-accent" onclick="switchTab('final')">Siguiente: LA PRUEBA DEFINITIVA (RELEVO INDIVIDUAL) 🔐 →</button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== PANEL 6: PRUEBA DEFINITIVA INDIVIDUAL ==================== -->
+  <!-- ==================== PANEL 6: PRUEBA DEFINITIVA (RELEVO INDIVIDUAL EN 1 CHROMEBOOK) ==================== -->
   <section id="panel-final" class="panel">
     <div class="card">
-      <h2>🔐 LA PRUEBA DEFINITIVA · ¿Saldremos de la habitación? (18 min)</h2>
-      <p class="subtitle"><strong>Trabajo estrictamente INDIVIDUAL.</strong> Cada miembro del equipo recibe una tabla distinta según el reparto oficial del departamento. Cada error consume <strong>1 vida</strong> del equipo. Si terminas con <strong>vidas ≥ 0</strong>, ¡tu estantería se abre!</p>
+      <h2>🔐 LA PRUEBA DEFINITIVA · Relevo Individual en 1 Chromebook (18 min)</h2>
+      <p class="subtitle">
+        <strong>¡Solo saldréis de la habitación si TODOS completáis vuestro turno!</strong><br>
+        Pasad el Chromebook de uno en uno. Cada integrante resuelve <strong>en silencio y sin ayuda</strong> su propia estantería y pulsa <em>«Sellar mi turno»</em> antes de pasar el Chromebook al siguiente. Cada fallo del equipo resta <strong>1 ❤️</strong> de vuestras vidas comunes.
+      </p>
 
       <div class="callout" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-        <div>
-          <strong>Tu asignación oficial:</strong> <span id="final-assignment-label">Grupo 1 · Miembro 1 → Tabla del Grupo 2</span><br>
-          <small style="color:var(--muted);">Asegúrate de haber elegido arriba tu <strong>Equipo (G1–G8)</strong> y tu <strong>Puesto individual (1–4)</strong> correctamente.</small>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong>Modo de relevo:</strong>
+          <select id="final-mode-select" onchange="onFinalModeChange()" style="padding:5px 8px;border-radius:6px;border:1px solid #cbd5e1;font-weight:600;">
+            <option value="10">10 números por integrante (Recomendado · ~4 min/persona)</option>
+            <option value="20">20 números completos por integrante</option>
+          </select>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <label for="final-lives-input" style="font-size:0.82rem;font-weight:700;">Vidas del equipo:</label>
@@ -948,13 +1006,18 @@
         </div>
       </div>
 
-      <div class="classify-grid" id="final-grid"></div>
+      <!-- Pestañas de turno de cada integrante -->
+      <div id="final-member-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;"></div>
 
+      <!-- Área del turno activo -->
+      <div id="final-turn-area"></div>
+
+      <!-- Resultado conjunto del equipo -->
       <div id="escape-result-area"></div>
 
-      <div class="btn-row">
-        <button class="btn btn-ok" id="btn-check-final" onclick="checkFinal()">🔓 Abrir la estantería y comprobar si escapo</button>
-        <button class="btn btn-outline btn-sm" onclick="resetFinal()">↺ Borrar selección</button>
+      <div class="btn-row" style="border-top:1px solid var(--border);padding-top:14px;margin-top:16px;">
+        <button class="btn btn-ok" id="btn-check-final" onclick="checkFinalTeam()">🔓 ¡Abrir la Estantería del Equipo y comprobar si escapamos!</button>
+        <button class="btn btn-outline btn-sm" onclick="resetFinalTeam()">↺ Reiniciar prueba definitiva</button>
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" onclick="switchTab('meta')">Siguiente: Metacognición y Ficha 6 →</button>
@@ -962,92 +1025,78 @@
     </div>
   </section>
 
-  <!-- ==================== PANEL 7: METACOGNICIÓN Y FICHA 6 ==================== -->
+  <!-- ==================== PANEL 7: METACOGNICIÓN Y FICHA 6 (TODOS LOS INTEGRANTES) ==================== -->
   <section id="panel-meta" class="panel">
     <div class="card">
       <h2>🎬 Metacognición · Los números más allá del aula (10–12 min)</h2>
-      <p class="subtitle">Cierre del proyecto: visualizad un fragmento del vídeo de cierre (o completo si queda tiempo) y completad vuestra reflexión final y la Ficha 6.</p>
+      <p class="subtitle">Cierre del proyecto: visualizad el vídeo de cierre y completad la reflexión final del equipo y la Ficha 6 de cada integrante.</p>
 
       <div class="btn-row" style="margin-top:0;margin-bottom:14px;">
         <a class="btn btn-accent" href="https://www.youtube.com/watch?v=UAac9fWJJo8" target="_blank" rel="noopener">▶ Abrir vídeo de cierre (Donald en el país de las matemáticas)</a>
       </div>
 
       <div class="field" style="margin-bottom:12px;">
-        <label for="d2-usage">1. Anota un ejemplo del uso de los números (en el arte, la música, la naturaleza o los juegos) que no conocías antes:</label>
+        <label for="d2-usage">1. Anotad un ejemplo del uso de los números (en el arte, la música, la naturaleza o los juegos) que no conocíais antes:</label>
         <textarea id="d2-usage" rows="2" placeholder="Ej.: El número áureo en el Partenón o en las espirales de la naturaleza..." oninput="saveMeta()"></textarea>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px;">
         <div class="field">
-          <label for="d2-before">2a. Antes pensaba… (sobre los números reales)</label>
-          <textarea id="d2-before" rows="3" placeholder="Antes de este PBL pensaba que..." oninput="saveMeta()"></textarea>
+          <label for="d2-before">2a. Antes pensábamos… (sobre los números reales)</label>
+          <textarea id="d2-before" rows="3" placeholder="Antes de este PBL pensábamos que..." oninput="saveMeta()"></textarea>
         </div>
         <div class="field">
-          <label for="d2-now">2b. Ahora pienso… (qué ha cambiado en tu forma de verlos)</label>
-          <textarea id="d2-now" rows="3" placeholder="Ahora sé y pienso que..." oninput="saveMeta()"></textarea>
+          <label for="d2-now">2b. Ahora pensamos… (qué ha cambiado en vuestra forma de verlos)</label>
+          <textarea id="d2-now" rows="3" placeholder="Ahora sabemos y pensamos que..." oninput="saveMeta()"></textarea>
         </div>
+      </div>
+
+      <div class="field">
+        <label for="auto-group-err">3. ¿Qué errores hemos cometido como grupo y cómo los hemos superado?</label>
+        <textarea id="auto-group-err" rows="2" placeholder="Reflexión conjunta del equipo..." oninput="saveMeta()"></textarea>
       </div>
     </div>
 
     <div class="card">
-      <h2>📝 Ficha 6 · Autoevaluación y Coevaluación</h2>
-      <h3>Autoevaluación individual</h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
-        <div class="field">
-          <label for="auto-1">¿Qué he aportado al grupo?</label>
-          <textarea id="auto-1" rows="2" oninput="saveMeta()"></textarea>
-        </div>
-        <div class="field">
-          <label for="auto-2">¿Qué errores he cometido?</label>
-          <textarea id="auto-2" rows="2" oninput="saveMeta()"></textarea>
-        </div>
-        <div class="field">
-          <label for="auto-3">¿Qué errores hemos cometido como grupo?</label>
-          <textarea id="auto-3" rows="2" oninput="saveMeta()"></textarea>
-        </div>
-        <div class="field">
-          <label for="auto-4">¿Qué me comprometo a dar al grupo en el próximo trabajo?</label>
-          <textarea id="auto-4" rows="2" oninput="saveMeta()"></textarea>
-        </div>
-      </div>
-
-      <h3>Coevaluación de compañeros/as del equipo</h3>
-      <p class="subtitle">Valora del <strong>4 (máximo)</strong> al <strong>1 (mínimo)</strong> a cada compañero/a de tu equipo en los dos criterios oficiales:</p>
-      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+      <h2>📝 Ficha 6 · Autoevaluación y Coevaluación (por turnos en el Chromebook)</h2>
+      <p class="subtitle">Pasad el Chromebook un minuto a cada integrante para que complete su tarjeta personal (1 = mínimo, 4 = máximo):</p>
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">
         • <strong>2.5 Acaba sus tareas:</strong> 4 = Todas · 3 = La mayoría · 2 = No la mayoría · 1 = Pocas o ninguna.<br>
         • <strong>36.1 Valora positivamente el trabajo de los demás:</strong> 4 = Respetuoso · 3 = Bastante respetuoso · 2 = Poco respetuoso · 1 = No es respetuoso.
       </div>
-      <div id="coeval-container"></div>
+
+      <div id="ficha6-members-container"></div>
 
       <div class="btn-row">
-        <button class="btn btn-ok" onclick="switchTab('report')">📤 Ir a Entregar en Classroom (sin descargas) →</button>
+        <button class="btn btn-ok" onclick="switchTab('report')">📤 Ir a Entregar el Informe Completo del Equipo →</button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== PANEL 8: INFORME DE ENTREGA ==================== -->
+  <!-- ==================== PANEL 8: INFORME DE ENTREGA DEL EQUIPO ==================== -->
   <section id="panel-report" class="panel">
     <div class="card">
       <div class="no-print" style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
-            <h2 style="margin:0;">📤 Entrega para Google Classroom (100 % online · sin descargar nada)</h2>
-            <p class="subtitle" style="margin:4px 0 0;">En el Chromebook no necesitas descargar ningún archivo. Sigue estos 3 pasos:</p>
+            <h2 style="margin:0;">📤 Entrega del Equipo en Google Classroom (sin descargar nada)</h2>
+            <p class="subtitle" style="margin:4px 0 0;">Este informe incluye los nombres, pruebas individuales y evaluaciones de <strong>todos los integrantes del grupo</strong>.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-ok" id="btn-copy-report" onclick="copyReportText()">📋 1. Copiar mi informe completo</button>
+            <button class="btn btn-ok" id="btn-copy-report" onclick="copyReportText()">📋 1. Copiar informe completo del equipo</button>
             <button class="btn btn-outline btn-sm" onclick="window.print()" title="En Chromebook puedes elegir Destino: Guardar en Google Drive">🖨️ Guardar en Google Drive</button>
             <button class="btn btn-outline btn-sm" onclick="clearAllData()" style="color:var(--err);">🗑️ Borrar todo</button>
           </div>
         </div>
         <div class="callout ok" style="margin-top:12px;margin-bottom:0;">
-          <strong>Cómo entregar en Classroom sin descargar nada:</strong><br>
-          1️⃣ Pulsa el botón verde <strong>«📋 1. Copiar mi informe completo»</strong>.<br>
-          2️⃣ Vuelve a la pestaña de <strong>Google Classroom</strong> → en el recuadro <em>Tu trabajo</em> pulsa <strong>+ Añadir o crear → Documentos</strong> (se crea un Google Doc en la nube).<br>
-          3️⃣ Abre ese documento, pulsa <strong>Ctrl + V</strong> para pegar tu informe y pulsa <strong>Entregar</strong> en Classroom.
+          <strong>Cómo entregar en Classroom (1 sola entrega por equipo o pegado en vuestro documento):</strong><br>
+          1️⃣ El/la <strong>Secretario/a</strong> pulsa el botón verde <strong>«📋 1. Copiar informe completo del equipo»</strong>.<br>
+          2️⃣ Vuelve a la pestaña de <strong>Google Classroom</strong> → en <em>Tu trabajo</em> pulsa <strong>+ Añadir o crear → Documentos</strong>.<br>
+          3️⃣ Abre ese documento, pulsa <strong>Ctrl + V</strong> (se pega con los nombres de todos los integrantes del grupo) y pulsa <strong>Entregar</strong>.<br>
+          <small><em>(Los demás miembros del equipo pueden pulsar «Marcar como completada» indicando en comentario privado su número de Grupo).</em></small>
         </div>
         <div id="copy-toast" style="display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:#15803d;color:#fff;font-weight:700;">
-          ✅ ¡Informe copiado al portapapeles! Ya puedes ir a Google Classroom → + Añadir o crear → Documentos → pegar con Ctrl + V.
+          ✅ ¡Informe del equipo copiado al portapapeles! Ya podéis ir a Google Classroom → + Añadir o crear → Documentos → pegar con Ctrl + V.
         </div>
       </div>
       <div class="report-box" id="report-content"></div>
@@ -1252,6 +1301,9 @@ const GROUPS = {
   ]
 };
 
+// Subconjunto equilibrado de 10 números por grupo (incluye todas las trampas de cada grupo)
+const SUBSET_10_IDX = [0, 2, 3, 6, 7, 8, 11, 13, 17, 18];
+
 // Reparto oficial de pruebas individuales (Anexo pág. 13)
 const FINAL_MAP = {
   1: [2, 3, 4, 5],
@@ -1263,6 +1315,8 @@ const FINAL_MAP = {
   7: [8, 1, 2, 3],
   8: [1, 2, 3, 4]
 };
+
+const ROLES = ['Líder', 'Secretario/a', 'Portavoz', 'Cronómetro'];
 
 // Ficha 4 oficial (Verdadero o Falso)
 const VF_QUESTIONS = [
@@ -1301,13 +1355,18 @@ const VF_QUESTIONS = [
 const SET_NAMES = { N: 'ℕ Naturales', Z: 'ℤ Enteros', Q: 'ℚ Racionales', I: '𝕀 Irracionales' };
 
 /* ============================================================================
-   ESTADO PERSISTENTE EN LOCALSTORAGE
+   ESTADO PERSISTENTE (LOCALSTORAGE + ENLACE #sesion=... PARA CONTINUAR MAÑANA)
    ============================================================================ */
-const STORAGE_KEY = 'pbl_estante_3esod_v1';
+const STORAGE_KEY = 'pbl_estante_3esod_team_v2';
 
 function defaultState() {
   return {
-    profile: { name: '', group: 1, seat: 0, role: 'Líder' },
+    tab: 'entreno',
+    savedAt: null,
+    team: {
+      group: 1,
+      members: ['', '', '', '']
+    },
     lab: { answers: {}, checked: false, score: 0, lives: 0 },
     mural: { N: '', Z: '', Q: '', I: '' },
     vf: { answers: {}, just: {}, ex: {}, checked: false, score: 0, lives: 0 },
@@ -1322,44 +1381,236 @@ function defaultState() {
       { expr: '', set: 'Z', hint: '' },
       { expr: '', set: 'I', hint: '' }
     ],
-    peer: { items: [], answers: {}, checked: false, score: 0 },
-    final: { answers: {}, checked: false, score: 0, errors: 0, manualLives: null },
+    peer: { fromGroup: '', items: [], answers: {}, checked: false, score: 0 },
+    finalTeam: {
+      mode: 10,
+      activeMember: 0,
+      manualLives: null,
+      checked: false,
+      turns: [
+        { answers: {}, locked: false, score: 0, errors: 0 },
+        { answers: {}, locked: false, score: 0, errors: 0 },
+        { answers: {}, locked: false, score: 0, errors: 0 },
+        { answers: {}, locked: false, score: 0, errors: 0 }
+      ]
+    },
     meta: {
-      usage: '', before: '', now: '',
-      auto1: '', auto2: '', auto3: '', auto4: '',
-      coeval: [
-        { name: '', c25: 0, c36: 0 },
-        { name: '', c25: 0, c36: 0 },
-        { name: '', c25: 0, c36: 0 }
+      usage: '', before: '', now: '', groupErr: '',
+      indiv: [
+        { contrib: '', commit: '', scores: {} },
+        { contrib: '', commit: '', scores: {} },
+        { contrib: '', commit: '', scores: {} },
+        { contrib: '', commit: '', scores: {} }
       ]
     }
   };
 }
 
-let state = loadState();
-let lastFocusedInput = null;
+function encodeSessionPayload(obj) {
+  const json = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
-function loadState() {
+function decodeSessionPayload(token) {
+  let b64 = token.trim();
+  const hashIdx = b64.indexOf('#sesion=');
+  if (hashIdx !== -1) b64 = b64.slice(hashIdx + 8);
+  if (b64.startsWith('SESION-')) b64 = b64.slice(7);
+  b64 = b64.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const json = new TextDecoder().decode(bytes);
+  return JSON.parse(json);
+}
+
+function mergeWithDefaults(parsed) {
+  const def = defaultState();
+  const merged = Object.assign({}, def, parsed || {});
+  merged.team = Object.assign({}, def.team, (parsed && parsed.team) || {});
+  if (!Array.isArray(merged.team.members) || merged.team.members.length !== 4) {
+    merged.team.members = ['', '', '', ''];
+  }
+  merged.lab = Object.assign({}, def.lab, (parsed && parsed.lab) || {});
+  merged.mural = Object.assign({}, def.mural, (parsed && parsed.mural) || {});
+  merged.vf = Object.assign({}, def.vf, (parsed && parsed.vf) || {});
+  merged.diary1 = Object.assign({}, def.diary1, (parsed && parsed.diary1) || {});
+  merged.finalTeam = Object.assign({}, def.finalTeam, (parsed && parsed.finalTeam) || {});
+  if (!Array.isArray(merged.finalTeam.turns) || merged.finalTeam.turns.length !== 4) {
+    merged.finalTeam.turns = def.finalTeam.turns;
+  }
+  merged.meta = Object.assign({}, def.meta, (parsed && parsed.meta) || {});
+  if (!Array.isArray(merged.meta.indiv) || merged.meta.indiv.length !== 4) {
+    merged.meta.indiv = def.meta.indiv;
+  }
+  return merged;
+}
+
+let restoredSource = null;
+let state = loadInitialState();
+let lastFocusedInput = null;
+let urlSyncTimer = null;
+
+function loadInitialState() {
+  // 1. Prioridad: enlace mágico #sesion=... (cuando abren el enlace guardado de ayer)
+  if (typeof window !== 'undefined' && window.location.hash && window.location.hash.startsWith('#sesion=')) {
+    try {
+      const fromUrl = decodeSessionPayload(window.location.hash);
+      const merged = mergeWithDefaults(fromUrl);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch (e) {}
+      restoredSource = 'enlace guardado';
+      return merged;
+    } catch (e) {}
+  }
+  // 2. LocalStorage del Chromebook actual
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return Object.assign(defaultState(), parsed);
-  } catch (e) {
-    return defaultState();
-  }
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const merged = mergeWithDefaults(parsed);
+      if (merged.savedAt) restoredSource = 'este Chromebook';
+      return merged;
+    }
+  } catch (e) {}
+  return defaultState();
 }
+
+function formatNowTime() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function buildShareUrl() {
+  const base = (typeof window !== 'undefined') ? window.location.href.split('#')[0] : 'https://hachedeheroe.github.io/pbl-estante-3eso/';
+  return base + '#sesion=' + encodeSessionPayload(state);
+}
+
 function persist() {
+  state.savedAt = formatNowTime();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   updateHUD();
+  // Actualizar suavemente la URL de la barra de direcciones (para que Ctrl+D guarde todo el estado)
+  clearTimeout(urlSyncTimer);
+  urlSyncTimer = setTimeout(() => {
+    try {
+      const token = encodeSessionPayload(state);
+      history.replaceState(null, '', '#sesion=' + token);
+      const out = document.getElementById('session-link-out');
+      if (out) out.value = buildShareUrl();
+    } catch (e) {}
+  }, 350);
+}
+
+function toggleSessionModal() {
+  const box = document.getElementById('session-box');
+  const open = box.style.display === 'none';
+  box.style.display = open ? 'block' : 'none';
+  if (open) {
+    document.getElementById('session-link-out').value = buildShareUrl();
+  }
+}
+
+function copySessionLink(customFeedbackId) {
+  const url = buildShareUrl();
+  const out = document.getElementById('session-link-out');
+  if (out) out.value = url;
+  const done = () => {
+    const fbId = customFeedbackId || 'session-copy-ok';
+    const fb = document.getElementById(fbId);
+    if (fb) {
+      fb.style.display = 'block';
+      setTimeout(() => { fb.style.display = 'none'; }, 8000);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
+  } else {
+    fallbackCopy(url, done);
+  }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  if (cb) cb();
+}
+
+function restoreFromInput() {
+  const raw = document.getElementById('session-code-in').value.trim();
+  if (!raw) {
+    alert('Pega primero el enlace o código de sesión que guardasteis ayer.');
+    return;
+  }
+  try {
+    const parsed = decodeSessionPayload(raw);
+    state = mergeWithDefaults(parsed);
+    persist();
+    initUI();
+    document.getElementById('session-box').style.display = 'none';
+    alert(`✅ ¡Sesión del Grupo ${state.team.group} restaurada con éxito!`);
+  } catch (e) {
+    alert('No se ha podido leer el enlace o código. Asegúrate de haberlo copiado entero.');
+  }
+}
+
+/* ============================================================================
+   EQUIPO E INTEGRANTES
+   ============================================================================ */
+function getActiveMemberIndices() {
+  // Si han escrito nombres, usamos los puestos con nombre; si aún no han escrito ninguno, mostramos los 4 por defecto
+  const named = [];
+  for (let i = 0; i < 4; i++) {
+    if ((state.team.members[i] || '').trim() !== '') named.push(i);
+  }
+  return named.length >= 2 ? named : [0, 1, 2, 3];
+}
+
+function getMemberDisplayName(idx) {
+  const n = (state.team.members[idx] || '').trim();
+  return n ? n : `Integrante ${idx + 1} (${ROLES[idx]})`;
+}
+
+function saveMembers() {
+  for (let i = 0; i < 4; i++) {
+    state.team.members[i] = document.getElementById('mem-' + i).value;
+  }
+  persist();
+  renderFinalTeam();
+  renderFicha6();
+}
+
+function onGroupChange() {
+  const newG = Number(document.getElementById('st-group').value);
+  if (newG !== state.team.group) {
+    const hasWork = Object.keys(state.lab.answers).length > 0;
+    if (hasWork && !confirm('Cambiar de número de Grupo reiniciará la Prueba 1 y la Prueba Definitiva para cargar vuestros nuevos números. ¿Continuar?')) {
+      document.getElementById('st-group').value = state.team.group;
+      return;
+    }
+    state.team.group = newG;
+    state.lab = { answers: {}, checked: false, score: 0, lives: 0 };
+    state.finalTeam.checked = false;
+    state.finalTeam.turns = [0,1,2,3].map(() => ({ answers: {}, locked: false, score: 0, errors: 0 }));
+    persist();
+    renderLab();
+    renderFinalTeam();
+  }
 }
 
 function getTeamLives() {
   return (state.lab.lives || 0) + (state.vf.lives || 0);
 }
 function getEffectiveFinalLives() {
-  return state.final.manualLives !== null && state.final.manualLives !== ''
-    ? Number(state.final.manualLives)
+  return state.finalTeam.manualLives !== null && state.finalTeam.manualLives !== ''
+    ? Number(state.finalTeam.manualLives)
     : getTeamLives();
 }
 
@@ -1373,8 +1624,13 @@ function updateHUD() {
   const vfAnswered = Object.keys(state.vf.answers).length;
   document.getElementById('badge-vf').textContent = state.vf.checked ? `${state.vf.score}/5` : `${vfAnswered}/5`;
 
+  const saveTxt = document.getElementById('autosave-text');
+  if (saveTxt && state.savedAt) {
+    saveTxt.textContent = `Guardado ${state.savedAt}`;
+  }
+
   const finalInput = document.getElementById('final-lives-input');
-  if (document.activeElement !== finalInput) {
+  if (finalInput && document.activeElement !== finalInput) {
     finalInput.value = getEffectiveFinalLives();
   }
 }
@@ -1421,49 +1677,32 @@ function toggleTimer() {
 }
 
 /* ============================================================================
-   NAVEGACIÓN Y PERFIL
+   NAVEGACIÓN DE PESTAÑAS (PERSISTE LA PESTAÑA ACTIVA)
    ============================================================================ */
-function switchTab(id) {
+function switchTab(id, skipPersist) {
+  const panel = document.getElementById('panel-' + id);
+  if (!panel) id = 'entreno';
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('panel-' + id).classList.add('active');
-  document.querySelector(`.tab-btn[data-tab="${id}"]`).classList.add('active');
+  const btn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+  if (btn) btn.classList.add('active');
+  state.tab = id;
+  if (id === 'final') renderFinalTeam();
+  if (id === 'meta') renderFicha6();
   if (id === 'report') renderReport();
+  if (!skipPersist) persist();
   window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function saveProfile() {
-  state.profile.name = document.getElementById('st-name').value;
-  state.profile.role = document.getElementById('st-role').value;
-  persist();
-}
-function onGroupChange() {
-  const newG = Number(document.getElementById('st-group').value);
-  if (newG !== state.profile.group) {
-    state.profile.group = newG;
-    state.lab = { answers: {}, checked: false, score: 0, lives: 0 };
-    state.final = { answers: {}, checked: false, score: 0, errors: 0, manualLives: null };
-    persist();
-    renderLab();
-    renderFinal();
-  }
-}
-function onSeatChange() {
-  const newSeat = Number(document.getElementById('st-seat').value);
-  if (newSeat !== state.profile.seat) {
-    state.profile.seat = newSeat;
-    state.final = { answers: {}, checked: false, score: 0, errors: 0, manualLives: state.final.manualLives };
-    persist();
-    renderFinal();
-  }
 }
 
 /* ============================================================================
    PRUEBA 1: LABORATORIO (FICHA 3)
    ============================================================================ */
-function renderClassificationGrid(containerId, items, ansObj, checked, onPick) {
+function renderClassificationGrid(containerId, items, ansObj, checked, onPick, disabledOverride) {
   const el = document.getElementById(containerId);
+  if (!el) return;
   el.innerHTML = '';
+  const isDisabled = checked || disabledOverride;
   items.forEach((item, idx) => {
     const chosen = ansObj[idx] || '';
     const card = document.createElement('div');
@@ -1491,7 +1730,7 @@ function renderClassificationGrid(containerId, items, ansObj, checked, onPick) {
       </div>
       <div class="shelf-btns">
         ${['N','Z','Q','I'].map(s => `
-          <button class="shelf-btn ${chosen === s ? 'active' : ''}" data-s="${s}" ${checked ? 'disabled' : ''} onclick="${onPick}(${idx},'${s}')">${s === 'N' ? 'ℕ' : s === 'Z' ? 'ℤ' : s === 'Q' ? 'ℚ' : '𝕀'}</button>
+          <button class="shelf-btn ${chosen === s ? 'active' : ''}" data-s="${s}" ${isDisabled ? 'disabled' : ''} onclick="${onPick}(${idx},'${s}')">${s === 'N' ? 'ℕ' : s === 'Z' ? 'ℤ' : s === 'Q' ? 'ℚ' : '𝕀'}</button>
         `).join('')}
       </div>
       ${fbHtml}
@@ -1501,7 +1740,7 @@ function renderClassificationGrid(containerId, items, ansObj, checked, onPick) {
 }
 
 function renderLab() {
-  const g = state.profile.group;
+  const g = state.team.group;
   document.getElementById('lab-group-label').textContent = `Grupo ${g}`;
   const items = GROUPS[g];
   renderClassificationGrid('lab-grid', items, state.lab.answers, state.lab.checked, 'pickLab');
@@ -1540,10 +1779,10 @@ function pickLab(idx, s) {
 }
 
 function checkLab() {
-  const items = GROUPS[state.profile.group];
+  const items = GROUPS[state.team.group];
   const answered = Object.keys(state.lab.answers).length;
   if (answered < items.length) {
-    if (!confirm(`Te faltan ${items.length - answered} números por clasificar. ¿Quieres corregir igualmente?`)) return;
+    if (!confirm(`Os faltan ${items.length - answered} números por clasificar. ¿Queréis corregir igualmente?`)) return;
   }
   let score = 0;
   items.forEach((it, i) => { if (state.lab.answers[i] === it.s) score++; });
@@ -1556,7 +1795,7 @@ function checkLab() {
 }
 
 function resetLab() {
-  if (!confirm('¿Seguro que quieres borrar las respuestas de la Prueba 1?')) return;
+  if (!confirm('¿Seguro que queréis borrar las respuestas de la Prueba 1?')) return;
   state.lab = { answers: {}, checked: false, score: 0, lives: 0 };
   persist();
   renderLab();
@@ -1598,8 +1837,8 @@ function renderVF() {
       </div>
       <div class="vf-inputs">
         <div class="field">
-          <label>Justificación (obligatoria)</label>
-          <input type="text" value="${escapeAttr(just)}" placeholder="Explica por qué es V o F..." oninput="setVFText('${q.id}','just',this.value)">
+          <label>Justificación consensuada (obligatoria)</label>
+          <input type="text" value="${escapeAttr(just)}" placeholder="Explicad por qué es V o F..." oninput="setVFText('${q.id}','just',this.value)">
         </div>
         <div class="field">
           <label>Ejemplo o contraejemplo (obligatorio)</label>
@@ -1632,11 +1871,11 @@ function setVFText(id, field, val) {
 function checkVF() {
   for (const q of VF_QUESTIONS) {
     if (!state.vf.answers[q.id]) {
-      alert('Marca Verdadero o Falso en las 5 afirmaciones antes de comprobar.');
+      alert('Marcad Verdadero o Falso en las 5 afirmaciones antes de comprobar.');
       return;
     }
     if (!(state.vf.just[q.id] || '').trim() || !(state.vf.ex[q.id] || '').trim()) {
-      alert(`Recuerda la norma del PBL: en el apartado ${q.id}) no vale poner solo V o F; escribe también tu justificación y un ejemplo o contraejemplo.`);
+      alert(`Recordad la norma del PBL: en el apartado ${q.id}) no vale poner solo V o F; escribid también la justificación y un ejemplo o contraejemplo.`);
       return;
     }
   }
@@ -1713,10 +1952,10 @@ function removeCreatorRow(idx) {
 function generateChallengeCode() {
   const valid = state.creator.filter(r => r.expr.trim() !== '');
   if (valid.length < 6) {
-    alert('Escribe al menos 6 números antes de generar el código de reto para el otro equipo.');
+    alert('Escribid al menos 6 números antes de generar el código de reto para el otro equipo.');
     return;
   }
-  const payload = { g: state.profile.group, items: valid.map(r => [r.expr.trim(), r.set, r.hint.trim()]) };
+  const payload = { g: state.team.group, items: valid.map(r => [r.expr.trim(), r.set, r.hint.trim()]) };
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
   document.getElementById('challenge-code-out').value = 'ESTANTE-' + encoded;
   document.getElementById('challenge-code-box').style.display = 'block';
@@ -1725,13 +1964,13 @@ function copyChallengeCode() {
   const inp = document.getElementById('challenge-code-out');
   inp.select();
   navigator.clipboard?.writeText(inp.value);
-  alert('Código copiado. Pásalo al equipo siguiente.');
+  alert('Código copiado. Pasadlo al equipo siguiente.');
 }
 
 function loadPeerChallenge() {
   const raw = document.getElementById('peer-code-in').value.trim();
   if (!raw.startsWith('ESTANTE-')) {
-    alert('El código debe empezar por ESTANTE-… Pídelo al equipo vecino o usa el reto de reserva.');
+    alert('El código debe empezar por ESTANTE-… Pedidlo al equipo vecino o usad el reto de reserva.');
     return;
   }
   try {
@@ -1747,7 +1986,7 @@ function loadPeerChallenge() {
     persist();
     renderPeer();
   } catch (e) {
-    alert('Código no válido. Comprueba que lo hayas copiado completo.');
+    alert('Código no válido. Comprobad que esté copiado entero.');
   }
 }
 
@@ -1802,43 +2041,133 @@ function checkPeer() {
 }
 
 /* ============================================================================
-   SESIÓN 2: PRUEBA DEFINITIVA INDIVIDUAL
+   SESIÓN 2: PRUEBA DEFINITIVA EN RELEVO INDIVIDUAL (1 CHROMEBOOK POR GRUPO)
    ============================================================================ */
-function getFinalTargetGroup() {
-  const g = state.profile.group;
-  const seat = state.profile.seat;
-  return FINAL_MAP[g][seat];
+function getItemsForMemberTurn(memberIdx) {
+  const targetG = FINAL_MAP[state.team.group][memberIdx];
+  const full = GROUPS[targetG];
+  if (Number(state.finalTeam.mode) === 10) {
+    return SUBSET_10_IDX.map(i => full[i]);
+  }
+  return full;
+}
+
+function onFinalModeChange() {
+  const newMode = Number(document.getElementById('final-mode-select').value);
+  if (newMode !== state.finalTeam.mode) {
+    if (state.finalTeam.checked && !confirm('Cambiar el número de ejercicios reiniciará la Prueba Definitiva. ¿Continuar?')) {
+      document.getElementById('final-mode-select').value = state.finalTeam.mode;
+      return;
+    }
+    state.finalTeam.mode = newMode;
+    state.finalTeam.checked = false;
+    state.finalTeam.turns = [0,1,2,3].map(() => ({ answers: {}, locked: false, score: 0, errors: 0 }));
+    persist();
+    renderFinalTeam();
+  }
 }
 
 function saveFinalLivesManual() {
   const val = document.getElementById('final-lives-input').value;
-  state.final.manualLives = val === '' ? null : Math.max(0, Math.min(10, Number(val)));
+  state.finalTeam.manualLives = val === '' ? null : Math.max(0, Math.min(10, Number(val)));
   persist();
+  if (state.finalTeam.checked) renderFinalTeam();
 }
 
-function renderFinal() {
-  const g = state.profile.group;
-  const seat = state.profile.seat;
-  const targetG = getFinalTargetGroup();
-  document.getElementById('final-assignment-label').textContent =
-    `Grupo ${g} · Miembro ${seat + 1} → Te toca la tabla del Grupo ${targetG} (20 números)`;
+function selectFinalMember(idx) {
+  state.finalTeam.activeMember = idx;
+  persist();
+  renderFinalTeam();
+}
 
-  const items = GROUPS[targetG];
-  renderClassificationGrid('final-grid', items, state.final.answers, state.final.checked, 'pickFinal');
+function renderFinalTeam() {
+  const activeIndices = getActiveMemberIndices();
+  if (!activeIndices.includes(state.finalTeam.activeMember)) {
+    state.finalTeam.activeMember = activeIndices[0];
+  }
+  document.getElementById('final-mode-select').value = state.finalTeam.mode || 10;
 
+  // Renderizar pestañas de integrantes
+  const tabsEl = document.getElementById('final-member-tabs');
+  tabsEl.innerHTML = activeIndices.map((mIdx, pos) => {
+    const turn = state.finalTeam.turns[mIdx];
+    const items = getItemsForMemberTurn(mIdx);
+    const ansCount = Object.keys(turn.answers).length;
+    const isAct = state.finalTeam.activeMember === mIdx;
+    let statusBadge = `${ansCount}/${items.length}`;
+    if (state.finalTeam.checked) {
+      statusBadge = `${turn.score}/${items.length}`;
+    } else if (turn.locked) {
+      statusBadge = '🔒 Sellado';
+    }
+    return `
+      <button class="btn ${isAct ? 'btn-primary' : 'btn-outline'}" onclick="selectFinalMember(${mIdx})">
+        👤 Turno ${pos + 1}: ${escapeHtml(getMemberDisplayName(mIdx))}
+        <span class="tab-badge" style="margin-left:4px;">${statusBadge}</span>
+      </button>
+    `;
+  }).join('');
+
+  // Renderizar área del integrante activo
+  const mIdx = state.finalTeam.activeMember;
+  const turn = state.finalTeam.turns[mIdx];
+  const targetG = FINAL_MAP[state.team.group][mIdx];
+  const items = getItemsForMemberTurn(mIdx);
+  const turnArea = document.getElementById('final-turn-area');
+
+  if (turn.locked && !state.finalTeam.checked) {
+    turnArea.innerHTML = `
+      <div class="callout ok" style="text-align:center;padding:24px;">
+        <h3 style="margin:0 0 8px;">🔒 Turno de ${escapeHtml(getMemberDisplayName(mIdx))} sellado</h3>
+        <p style="margin:0 0 12px;">Sus respuestas están guardadas y ocultas mientras terminan los demás integrantes del grupo.</p>
+        <button class="btn btn-outline btn-sm" onclick="unlockTurn(${mIdx})">✏️ Reabrir este turno para corregir algo</button>
+      </div>
+    `;
+  } else {
+    turnArea.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <div>
+          <strong style="color:var(--primary);font-size:1.02rem;">Estantería individual de: ${escapeHtml(getMemberDisplayName(mIdx))}</strong>
+          <span style="font-size:0.85rem;color:var(--muted);margin-left:6px;">(Tabla asignada: Grupo ${targetG} · ${items.length} números)</span>
+        </div>
+        ${!state.finalTeam.checked ? `
+          <button class="btn btn-accent btn-sm" onclick="lockAndNextTurn(${mIdx})">🔒 Sellar mi turno y pasar Chromebook al siguiente →</button>
+        ` : ''}
+      </div>
+      <div class="classify-grid" id="final-grid"></div>
+      ${!state.finalTeam.checked ? `
+        <div class="btn-row">
+          <button class="btn btn-accent" onclick="lockAndNextTurn(${mIdx})">🔒 Terminé mi parte: sellar turno y pasar al siguiente compañero/a →</button>
+        </div>
+      ` : ''}
+    `;
+    renderClassificationGrid('final-grid', items, turn.answers, state.finalTeam.checked, 'pickFinalTurn');
+  }
+
+  // Resultado global del equipo si ya comprobaron
   const resArea = document.getElementById('escape-result-area');
-  if (state.final.checked) {
+  if (state.finalTeam.checked) {
     const lives = getEffectiveFinalLives();
-    const errs = state.final.errors;
-    const escaped = errs <= lives;
-    const rem = lives - errs;
+    let totalScore = 0, totalItems = 0, totalErrors = 0;
+    const breakdown = activeIndices.map(i => {
+      const t = state.finalTeam.turns[i];
+      const len = getItemsForMemberTurn(i).length;
+      totalScore += t.score;
+      totalItems += len;
+      totalErrors += t.errors;
+      return `<strong>${escapeHtml(getMemberDisplayName(i))}</strong>: ${t.score}/${len} (${t.errors} fallos)`;
+    });
+    const escaped = totalErrors <= lives;
+    const rem = lives - totalErrors;
     resArea.innerHTML = `
       <div class="escape-banner ${escaped ? 'win' : 'lose'}">
-        <h3>${escaped ? '🔓 ¡ESTANTERÍA ABIERTA! HAS ESCAPADO DE LA HABITACIÓN' : '🔒 LA ESTANTERÍA SIGUE CERRADA'}</h3>
-        <p style="margin:6px 0 0;font-size:1rem;">
-          Aciertos: <strong>${state.final.score} / 20</strong> · Errores: <strong>${errs}</strong> · Vidas disponibles: <strong>${lives} ❤️</strong>
-          ${escaped ? `· ¡Te sobran <strong>${rem} ❤️</strong>!` : `· Te faltaron <strong>${errs - lives}</strong> vidas más.`}
+        <h3>${escaped ? '🔓 ¡ESTANTERÍA ABIERTA! TODO EL EQUIPO ESCAPA DE LA HABITACIÓN' : '🔒 LA ESTANTERÍA SIGUE CERRADA'}</h3>
+        <p style="margin:6px 0;font-size:1.02rem;">
+          Total equipo: <strong>${totalScore} / ${totalItems} aciertos</strong> · Errores totales: <strong>${totalErrors}</strong> · Vidas del equipo: <strong>${lives} ❤️</strong>
+          ${escaped ? `· ¡Os sobran <strong>${rem} ❤️</strong>!` : `· Os faltaron <strong>${totalErrors - lives}</strong> vidas más.`}
         </p>
+        <div style="font-size:0.88rem;margin-top:8px;">${breakdown.join(' · ')}</div>
+        <div style="font-size:0.8rem;margin-top:6px;opacity:0.85;">(Podéis pulsar arriba en la pestaña de cada integrante para revisar sus aciertos y errores explicados).</div>
       </div>
     `;
   } else {
@@ -1846,125 +2175,198 @@ function renderFinal() {
   }
 }
 
-function pickFinal(idx, s) {
-  if (state.final.checked) return;
-  state.final.answers[idx] = s;
+function pickFinalTurn(idx, s) {
+  if (state.finalTeam.checked) return;
+  const mIdx = state.finalTeam.activeMember;
+  state.finalTeam.turns[mIdx].answers[idx] = s;
   persist();
-  renderFinal();
+  renderFinalTeam();
 }
 
-function checkFinal() {
-  const items = GROUPS[getFinalTargetGroup()];
-  const answered = Object.keys(state.final.answers).length;
-  if (answered < items.length) {
-    if (!confirm(`Te faltan ${items.length - answered} números por colocar en su estante. ¿Entregar la prueba definitiva igualmente?`)) return;
+function lockAndNextTurn(mIdx) {
+  const items = getItemsForMemberTurn(mIdx);
+  const ansCount = Object.keys(state.finalTeam.turns[mIdx].answers).length;
+  if (ansCount < items.length) {
+    if (!confirm(`Te faltan ${items.length - ansCount} números por clasificar en tu turno. ¿Sellar turno igualmente?`)) return;
   }
-  let score = 0;
-  items.forEach((it, i) => { if (state.final.answers[i] === it.s) score++; });
-  state.final.checked = true;
-  state.final.score = score;
-  state.final.errors = items.length - score;
+  state.finalTeam.turns[mIdx].locked = true;
+  const activeIndices = getActiveMemberIndices();
+  const nextUnlocked = activeIndices.find(i => !state.finalTeam.turns[i].locked);
+  if (nextUnlocked !== undefined) {
+    state.finalTeam.activeMember = nextUnlocked;
+  }
   persist();
-  renderFinal();
+  renderFinalTeam();
 }
 
-function resetFinal() {
-  if (!confirm('¿Reiniciar la Prueba Definitiva Individual?')) return;
-  state.final = { answers: {}, checked: false, score: 0, errors: 0, manualLives: state.final.manualLives };
+function unlockTurn(mIdx) {
+  state.finalTeam.turns[mIdx].locked = false;
   persist();
-  renderFinal();
+  renderFinalTeam();
+}
+
+function checkFinalTeam() {
+  const activeIndices = getActiveMemberIndices();
+  for (const i of activeIndices) {
+    const items = getItemsForMemberTurn(i);
+    const ansCount = Object.keys(state.finalTeam.turns[i].answers).length;
+    if (ansCount < items.length) {
+      if (!confirm(`A ${getMemberDisplayName(i)} le faltan ${items.length - ansCount} números por responder. ¿Abrir la estantería del equipo igualmente?`)) return;
+      break;
+    }
+  }
+  activeIndices.forEach(i => {
+    const items = getItemsForMemberTurn(i);
+    let sc = 0;
+    items.forEach((it, idx) => { if (state.finalTeam.turns[i].answers[idx] === it.s) sc++; });
+    state.finalTeam.turns[i].score = sc;
+    state.finalTeam.turns[i].errors = items.length - sc;
+    state.finalTeam.turns[i].locked = true;
+  });
+  state.finalTeam.checked = true;
+  persist();
+  renderFinalTeam();
+}
+
+function resetFinalTeam() {
+  if (!confirm('¿Reiniciar los turnos de TODOS los integrantes en la Prueba Definitiva?')) return;
+  state.finalTeam.checked = false;
+  state.finalTeam.turns = [0,1,2,3].map(() => ({ answers: {}, locked: false, score: 0, errors: 0 }));
+  persist();
+  renderFinalTeam();
 }
 
 /* ============================================================================
-   METACOGNICIÓN Y FICHA 6
+   METACOGNICIÓN Y FICHA 6 (TODOS LOS INTEGRANTES EN 1 CHROMEBOOK)
    ============================================================================ */
-function renderCoeval() {
-  const el = document.getElementById('coeval-container');
-  el.innerHTML = '';
-  state.meta.coeval.forEach((c, idx) => {
-    const div = document.createElement('div');
-    div.className = 'vf-item';
-    div.innerHTML = `
-      <div class="field" style="margin-bottom:8px;">
-        <label>Compañero/a ${idx + 1}</label>
-        <input type="text" value="${escapeAttr(c.name)}" placeholder="Nombre del compañero/a..." oninput="updateCoeval(${idx},'name',this.value)">
+function renderFicha6() {
+  const container = document.getElementById('ficha6-members-container');
+  if (!container) return;
+  const activeIndices = getActiveMemberIndices();
+  container.innerHTML = '';
+
+  activeIndices.forEach((mIdx, pos) => {
+    const indiv = state.meta.indiv[mIdx] || { contrib: '', commit: '', scores: {} };
+    const peers = activeIndices.filter(other => other !== mIdx);
+
+    const card = document.createElement('div');
+    card.className = 'vf-item';
+    card.innerHTML = `
+      <div style="font-weight:800;color:var(--primary);font-size:1rem;margin-bottom:10px;">
+        👤 ${pos + 1}. Autoevaluación y coevaluación de: ${escapeHtml(getMemberDisplayName(mIdx))}
       </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:12px;">
+        <div class="field">
+          <label>¿Qué he aportado al grupo y qué errores propios he detectado?</label>
+          <textarea rows="2" placeholder="Escribe tu autoevaluación..." oninput="updateIndivText(${mIdx},'contrib',this.value)">${escapeHtml(indiv.contrib || '')}</textarea>
+        </div>
+        <div class="field">
+          <label>¿A qué me comprometo en el próximo trabajo en equipo?</label>
+          <textarea rows="2" placeholder="Mi compromiso..." oninput="updateIndivText(${mIdx},'commit',this.value)">${escapeHtml(indiv.commit || '')}</textarea>
+        </div>
+      </div>
+      <div style="font-size:0.84rem;font-weight:700;color:var(--muted);margin-bottom:6px;">Valora a tus compañeros/as del equipo (1 a 4):</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
-        <div>
-          <div style="font-size:0.82rem;font-weight:700;margin-bottom:4px;">2.5 Acaba sus tareas:</div>
-          <div class="rubric-choice">
-            ${[4,3,2,1].map(n => `<button class="rubric-pill ${c.c25===n?'active':''}" onclick="updateCoeval(${idx},'c25',${n})">${n}</button>`).join('')}
-          </div>
-        </div>
-        <div>
-          <div style="font-size:0.82rem;font-weight:700;margin-bottom:4px;">36.1 Valora positivamente el trabajo:</div>
-          <div class="rubric-choice">
-            ${[4,3,2,1].map(n => `<button class="rubric-pill ${c.c36===n?'active':''}" onclick="updateCoeval(${idx},'c36',${n})">${n}</button>`).join('')}
-          </div>
-        </div>
+        ${peers.map(pIdx => {
+          const sc = (indiv.scores && indiv.scores[pIdx]) || { c25: 0, c36: 0 };
+          return `
+            <div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px;">
+              <div style="font-weight:700;margin-bottom:6px;">→ A ${escapeHtml(getMemberDisplayName(pIdx))}</div>
+              <div style="font-size:0.78rem;margin-bottom:3px;">2.5 Acaba sus tareas:</div>
+              <div class="rubric-choice" style="margin-bottom:6px;">
+                ${[4,3,2,1].map(n => `<button class="rubric-pill ${sc.c25===n?'active':''}" onclick="setPeerScore(${mIdx},${pIdx},'c25',${n})">${n}</button>`).join('')}
+              </div>
+              <div style="font-size:0.78rem;margin-bottom:3px;">36.1 Valora el trabajo de los demás:</div>
+              <div class="rubric-choice">
+                ${[4,3,2,1].map(n => `<button class="rubric-pill ${sc.c36===n?'active':''}" onclick="setPeerScore(${mIdx},${pIdx},'c36',${n})">${n}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
       </div>
     `;
-    el.appendChild(div);
+    container.appendChild(card);
   });
 }
 
-function updateCoeval(idx, key, val) {
-  state.meta.coeval[idx][key] = val;
+function updateIndivText(mIdx, field, val) {
+  state.meta.indiv[mIdx][field] = val;
   persist();
-  if (key !== 'name') renderCoeval();
+}
+
+function setPeerScore(fromIdx, toIdx, crit, val) {
+  if (!state.meta.indiv[fromIdx].scores) state.meta.indiv[fromIdx].scores = {};
+  if (!state.meta.indiv[fromIdx].scores[toIdx]) state.meta.indiv[fromIdx].scores[toIdx] = { c25: 0, c36: 0 };
+  state.meta.indiv[fromIdx].scores[toIdx][crit] = val;
+  persist();
+  renderFicha6();
 }
 
 function saveMeta() {
   state.meta.usage = document.getElementById('d2-usage').value;
   state.meta.before = document.getElementById('d2-before').value;
   state.meta.now = document.getElementById('d2-now').value;
-  state.meta.auto1 = document.getElementById('auto-1').value;
-  state.meta.auto2 = document.getElementById('auto-2').value;
-  state.meta.auto3 = document.getElementById('auto-3').value;
-  state.meta.auto4 = document.getElementById('auto-4').value;
+  state.meta.groupErr = document.getElementById('auto-group-err').value;
   persist();
 }
 
 /* ============================================================================
-   INFORME FINAL PARA CLASSROOM (PDF / TEXTO)
+   INFORME FINAL COMPLETO DEL EQUIPO PARA CLASSROOM
    ============================================================================ */
 function renderReport() {
   const el = document.getElementById('report-content');
+  const activeIndices = getActiveMemberIndices();
   const lives = getEffectiveFinalLives();
-  const targetG = getFinalTargetGroup();
-  const escaped = state.final.checked ? (state.final.errors <= lives) : null;
 
-  const finalErrorsList = [];
-  if (state.final.checked) {
-    GROUPS[targetG].forEach((it, i) => {
-      const ch = state.final.answers[i] || '—';
-      if (ch !== it.s) finalErrorsList.push(`#${i+1} (${it.t}): marcó ${ch}, era ${it.s}`);
-    });
-  }
+  let totalScore = 0, totalItems = 0, totalErrors = 0;
+  const memberFinalRows = activeIndices.map(mIdx => {
+    const t = state.finalTeam.turns[mIdx];
+    const items = getItemsForMemberTurn(mIdx);
+    const targetG = FINAL_MAP[state.team.group][mIdx];
+    totalScore += t.score;
+    totalItems += items.length;
+    totalErrors += t.errors;
+    const errs = [];
+    if (state.finalTeam.checked) {
+      items.forEach((it, idx) => {
+        const ch = t.answers[idx] || '—';
+        if (ch !== it.s) errs.push(`${it.t} (puso ${ch}, era ${it.s})`);
+      });
+    }
+    return `<li><strong>${escapeHtml(getMemberDisplayName(mIdx))}</strong> (Tabla Grupo ${targetG}): ${
+      state.finalTeam.checked
+        ? `<strong>${t.score}/${items.length} aciertos</strong> (${t.errors} fallos)${errs.length ? ` — Fallos: <em>${escapeHtml(errs.join('; '))}</em>` : ' — ¡Pleno!'}`
+        : 'Pendiente'
+    }</li>`;
+  });
+
+  const escaped = state.finalTeam.checked ? (totalErrors <= lives) : null;
 
   el.innerHTML = `
     <div class="report-section">
-      <h2 style="margin:0 0 6px;color:var(--primary);">PBL · ¿En qué estante voy? — Matemáticas 3.º ESO D</h2>
-      <p style="margin:0;font-size:0.92rem;">
-        <strong>Alumno/a:</strong> ${escapeHtml(state.profile.name || '(Sin nombre)')} ·
-        <strong>Equipo:</strong> Grupo ${state.profile.group} (Miembro ${state.profile.seat + 1}) ·
-        <strong>Rol:</strong> ${escapeHtml(state.profile.role)}
-      </p>
+      <h2 style="margin:0 0 6px;color:var(--primary);">PBL · ¿En qué estante voy? — Informe Completo del Equipo (3.º ESO D)</h2>
+      <p style="margin:0 0 6px;font-size:0.95rem;"><strong>Equipo:</strong> Grupo ${state.team.group}</p>
+      <ul style="margin:4px 0;padding-left:20px;font-size:0.9rem;">
+        ${activeIndices.map(i => `<li><strong>${ROLES[i]}:</strong> ${escapeHtml((state.team.members[i] || '').trim() || '(Sin nombre)')}</li>`).join('')}
+      </ul>
     </div>
 
     <div class="report-section">
-      <h3>1. Resultados del Escape Room</h3>
+      <h3>1. Resultados Globales del Escape Room</h3>
       <ul style="margin:4px 0;padding-left:20px;font-size:0.92rem;">
-        <li><strong>Prueba 1 (Laboratorio · Grupo ${state.profile.group}):</strong> ${state.lab.checked ? `${state.lab.score}/20 aciertos (+${state.lab.lives} vidas)` : 'Pendiente de comprobar'}</li>
-        <li><strong>Prueba 2 (Verdadero o Falso · Ficha 4):</strong> ${state.vf.checked ? `${state.vf.score}/5 aciertos (+${state.vf.lives} vidas)` : 'Pendiente de comprobar'}</li>
-        <li><strong>Total vidas disponibles para la prueba final:</strong> ${lives} ❤️</li>
-        <li><strong>Prueba Definitiva Individual (Tabla Grupo ${targetG}):</strong> ${
-          state.final.checked
-            ? `<strong>${state.final.score}/20 aciertos</strong> (${state.final.errors} errores) → <strong>${escaped ? 'ESCAPÓ ✅' : 'NO ESCAPÓ ❌'}</strong>`
+        <li><strong>Prueba 1 (Laboratorio · Grupo ${state.team.group}):</strong> ${state.lab.checked ? `${state.lab.score}/20 aciertos (+${state.lab.lives} ❤️)` : 'Pendiente'}</li>
+        <li><strong>Prueba 2 (Verdadero o Falso · Ficha 4):</strong> ${state.vf.checked ? `${state.vf.score}/5 aciertos (+${state.vf.lives} ❤️)` : 'Pendiente'}</li>
+        <li><strong>Vidas totales del equipo para la prueba final:</strong> ${lives} ❤️</li>
+        <li><strong>Veredicto Prueba Definitiva del Equipo:</strong> ${
+          state.finalTeam.checked
+            ? `<strong>${totalScore}/${totalItems} aciertos</strong> (${totalErrors} errores totales frente a ${lives} ❤️) → <strong>${escaped ? '¡EL EQUIPO ESCAPÓ DE LA HABITACIÓN! ✅' : 'NO ESCAPÓ ❌'}</strong>`
             : 'Pendiente de realizar'
         }</li>
       </ul>
-      ${finalErrorsList.length ? `<div style="font-size:0.84rem;color:var(--err);margin-top:6px;"><strong>Errores en prueba individual:</strong> ${finalErrorsList.join(' | ')}</div>` : ''}
+      <h4 style="margin:10px 0 4px;font-size:0.9rem;">Desglose individual en la Prueba Definitiva:</h4>
+      <ul style="margin:4px 0;padding-left:20px;font-size:0.88rem;">
+        ${memberFinalRows.join('')}
+      </ul>
     </div>
 
     <div class="report-section">
@@ -1987,35 +2389,40 @@ function renderReport() {
     </div>
 
     <div class="report-section">
-      <h3>4. Propuesta creada para otro equipo (Ficha 5)</h3>
+      <h3>4. Reto creado para otro equipo (Ficha 5)</h3>
       <p style="font-size:0.86rem;margin:4px 0;">
         ${state.creator.filter(r => r.expr.trim()).map(r => `${escapeHtml(r.expr)} → ${r.set}`).join(' · ') || '—'}
       </p>
     </div>
 
     <div class="report-section">
-      <h3>5. Diario de Reflexión (Sesiones 1 y 2)</h3>
+      <h3>5. Diario de Reflexión del Equipo (Sesiones 1 y 2)</h3>
       <p style="font-size:0.88rem;"><strong>Concepto/curiosidad aprendida (S1):</strong> ${escapeHtml(state.diary1.concept || '—')}</p>
       <p style="font-size:0.88rem;"><strong>Actividad más complicada (S1):</strong> ${escapeHtml(state.diary1.hard || '—')}</p>
       <p style="font-size:0.88rem;"><strong>Uso nuevo de los números (S2):</strong> ${escapeHtml(state.meta.usage || '—')}</p>
-      <p style="font-size:0.88rem;"><strong>Antes pensaba:</strong> ${escapeHtml(state.meta.before || '—')}</p>
-      <p style="font-size:0.88rem;"><strong>Ahora pienso:</strong> ${escapeHtml(state.meta.now || '—')}</p>
+      <p style="font-size:0.88rem;"><strong>Antes pensábamos:</strong> ${escapeHtml(state.meta.before || '—')}</p>
+      <p style="font-size:0.88rem;"><strong>Ahora pensamos:</strong> ${escapeHtml(state.meta.now || '—')}</p>
+      <p style="font-size:0.88rem;"><strong>Errores del grupo y mejora conjunta:</strong> ${escapeHtml(state.meta.groupErr || '—')}</p>
     </div>
 
     <div class="report-section">
-      <h3>6. Ficha 6 · Autoevaluación y Coevaluación</h3>
-      <p style="font-size:0.88rem;"><strong>Qué he aportado:</strong> ${escapeHtml(state.meta.auto1 || '—')}</p>
-      <p style="font-size:0.88rem;"><strong>Errores propios:</strong> ${escapeHtml(state.meta.auto2 || '—')}</p>
-      <p style="font-size:0.88rem;"><strong>Errores del grupo:</strong> ${escapeHtml(state.meta.auto3 || '—')}</p>
-      <p style="font-size:0.88rem;"><strong>Compromiso próximo trabajo:</strong> ${escapeHtml(state.meta.auto4 || '—')}</p>
-      <table class="rubric-table">
-        <thead><tr><th>Compañero/a</th><th>2.5 Acaba tareas (1–4)</th><th>36.1 Valora trabajo (1–4)</th></tr></thead>
-        <tbody>
-          ${state.meta.coeval.filter(c => c.name.trim() || c.c25 || c.c36).map(c => `
-            <tr><td>${escapeHtml(c.name || '—')}</td><td>${c.c25 || '—'}</td><td>${c.c36 || '—'}</td></tr>
-          `).join('') || '<tr><td colspan="3">Sin registros de coevaluación</td></tr>'}
-        </tbody>
-      </table>
+      <h3>6. Ficha 6 · Autoevaluación y Coevaluación de todos los integrantes</h3>
+      ${activeIndices.map(mIdx => {
+        const ind = state.meta.indiv[mIdx] || { contrib: '', commit: '', scores: {} };
+        const peers = activeIndices.filter(o => o !== mIdx);
+        const peerSummary = peers.map(pIdx => {
+          const sc = (ind.scores && ind.scores[pIdx]) || { c25: '—', c36: '—' };
+          return `${escapeHtml(getMemberDisplayName(pIdx))}: [Tareas: ${sc.c25 || '—'}/4, Respeto: ${sc.c36 || '—'}/4]`;
+        }).join(' · ');
+        return `
+          <div style="margin-bottom:10px;padding:8px 10px;background:#f8fafc;border-radius:8px;font-size:0.86rem;">
+            <strong>👤 ${escapeHtml(getMemberDisplayName(mIdx))}</strong><br>
+            • <em>Aportación y errores propios:</em> ${escapeHtml(ind.contrib || '—')}<br>
+            • <em>Compromiso:</em> ${escapeHtml(ind.commit || '—')}<br>
+            • <em>Coevaluación emitida:</em> ${peerSummary || '—'}
+          </div>
+        `;
+      }).join('')}
     </div>
   `;
 }
@@ -2042,20 +2449,16 @@ function copyReportText() {
   } else if (navigator.clipboard) {
     navigator.clipboard.writeText(text).then(showOk);
   } else {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    showOk();
+    fallbackCopy(text, showOk);
   }
 }
 
 function clearAllData() {
-  if (!confirm('¿Seguro que quieres borrar TODOS los datos guardados en este Chromebook?')) return;
+  if (!confirm('¿Seguro que queréis borrar TODOS los datos del equipo guardados en este Chromebook?')) return;
   localStorage.removeItem(STORAGE_KEY);
+  try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
   state = defaultState();
+  restoredSource = null;
   initUI();
 }
 
@@ -2070,10 +2473,10 @@ function escapeAttr(str) {
 }
 
 function initUI() {
-  document.getElementById('st-name').value = state.profile.name || '';
-  document.getElementById('st-group').value = state.profile.group || 1;
-  document.getElementById('st-seat').value = state.profile.seat || 0;
-  document.getElementById('st-role').value = state.profile.role || 'Líder';
+  document.getElementById('st-group').value = state.team.group || 1;
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('mem-' + i).value = (state.team.members && state.team.members[i]) || '';
+  }
 
   ['N','Z','Q','I'].forEach(s => { document.getElementById('mural-' + s).value = state.mural[s] || ''; });
   document.getElementById('d1-concept').value = state.diary1.concept || '';
@@ -2082,18 +2485,27 @@ function initUI() {
   document.getElementById('d2-usage').value = state.meta.usage || '';
   document.getElementById('d2-before').value = state.meta.before || '';
   document.getElementById('d2-now').value = state.meta.now || '';
-  document.getElementById('auto-1').value = state.meta.auto1 || '';
-  document.getElementById('auto-2').value = state.meta.auto2 || '';
-  document.getElementById('auto-3').value = state.meta.auto3 || '';
-  document.getElementById('auto-4').value = state.meta.auto4 || '';
+  document.getElementById('auto-group-err').value = state.meta.groupErr || '';
 
   renderLab();
   renderVF();
   renderCreator();
   renderPeer();
-  renderFinal();
-  renderCoeval();
+  renderFinalTeam();
+  renderFicha6();
   updateHUD();
+
+  if (restoredSource) {
+    const banner = document.getElementById('restored-banner');
+    const txt = document.getElementById('restored-banner-text');
+    const names = state.team.members.filter(x => x.trim()).join(', ');
+    txt.textContent = `✅ Sesión del Grupo ${state.team.group}${names ? ' (' + names + ')' : ''} recuperada desde ${restoredSource}${state.savedAt ? ' · último guardado ' + state.savedAt : ''}.`;
+    banner.style.display = 'flex';
+  }
+
+  if (state.tab && state.tab !== 'entreno') {
+    switchTab(state.tab, true);
+  }
 }
 
 initUI();
