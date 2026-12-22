@@ -94,6 +94,8 @@
   .btn-ok:hover { background: #15803d; }
   .btn-danger { background: #dc2626; }
   .btn-danger:hover { background: #b91c1c; }
+  .btn-buzz { background: #d97706; color: #fff; }
+  .btn-buzz:hover { background: #b45309; }
   .btn-sm { padding: 4px 9px; font-size: 0.76rem; border-radius: 6px; }
   .broadcast-box {
     background: var(--surface);
@@ -347,9 +349,10 @@
   <!-- Barra de mensajes a toda la clase -->
   <div class="broadcast-box detail-only">
     <div class="broadcast-row">
-      <strong style="font-size:0.88rem;color:#fde68a;">📢 Mensaje en pantalla a TODA la clase:</strong>
-      <input type="text" id="broadcast-in" class="msg-input" placeholder="Escribe un aviso, pista o instrucción para todos los Chromebooks..." onkeydown="if(event.key==='Enter')sendBroadcastMsg()">
-      <button class="btn" onclick="sendBroadcastMsg()">📨 Enviar a todos</button>
+      <strong style="font-size:0.88rem;color:#fde68a;">📢 Mensaje a PANTALLA COMPLETA + Zumbido MSN a toda la clase:</strong>
+      <input type="text" id="broadcast-in" class="msg-input" placeholder="Escribe un aviso para que salte a toda pantalla con zumbido..." onkeydown="if(event.key==='Enter')sendBroadcastMsg()">
+      <button class="btn" onclick="sendBroadcastMsg()">📨 Enviar con zumbido</button>
+      <button class="btn btn-buzz" onclick="sendBroadcastPreset('¡ATENCIÓN A LA PIZARRA UN SEGUNDO! 👀')">📳 ¡Zumbido a TODOS!</button>
     </div>
     <div class="broadcast-row">
       <span style="font-size:0.75rem;color:var(--muted);">Avisos rápidos (1 clic):</span>
@@ -571,6 +574,12 @@ function adjustGroupLives(g, delta) {
   showActionToast(`${delta < 0 ? '💔 Quitada 1 vida' : '❤️ Sumada 1 vida'} en directo al Grupo ${g}.`);
 }
 
+function sendGroupBuzz(g) {
+  const cmd = { action: 'teacher_msg', ts: Date.now(), text: '¡ATENCIÓN GRUPO ' + g + '! Centrad el foco en la tarea 👀' };
+  activeSockets.forEach(s => s.publish && s.publish(CMD_TOPIC_PREFIX + g, cmd, false));
+  showActionToast(`📳 ¡Zumbido MSN a pantalla completa enviado al Grupo ${g}!`);
+}
+
 function sendGroupMsg(g) {
   const inp = document.getElementById('gmsg-' + g);
   if (!inp) return;
@@ -725,7 +734,8 @@ function renderDashboard() {
         <div class="g-top">
           <div class="g-title">Grupo ${g} <span class="status-tag ${tagCls}">${tagTxt}</span></div>
           <div style="display:flex;align-items:center;gap:5px;">
-            <button class="btn btn-danger btn-sm detail-only" title="Quitar 1 vida por llamada de atención" onclick="adjustGroupLives(${g},-1)">💔 −1</button>
+            <button class="btn btn-buzz btn-sm detail-only" title="Enviar ZUMBIDO estilo MSN a pantalla completa" onclick="sendGroupBuzz(${g})">📳</button>
+            <button class="btn btn-danger btn-sm detail-only" title="Quitar 1 vida con zumbido a pantalla completa" onclick="adjustGroupLives(${g},-1)">💔 −1</button>
             <div class="lives-box">❤️ ${d ? (d.effLives !== undefined ? d.effLives : (d.lives || 0)) : shownLives}${needsRestoreHint ? ` <small>(ayer: ${bk.lives})</small>` : ''}</div>
             <button class="btn btn-ok btn-sm detail-only" title="Sumar 1 vida" onclick="adjustGroupLives(${g},1)">+1</button>
           </div>

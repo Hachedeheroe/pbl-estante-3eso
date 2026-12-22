@@ -650,6 +650,162 @@
   }
   .report-section:last-child { border-bottom: none; }
 
+  /* MSN Messenger Nudge / Zumbido Fullscreen */
+  @keyframes msnNudge {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    6%   { transform: translate(-22px, -14px) rotate(-1.6deg); }
+    12%  { transform: translate(20px, 16px) rotate(1.6deg); }
+    18%  { transform: translate(-24px, 12px) rotate(-1.8deg); }
+    24%  { transform: translate(22px, -16px) rotate(1.5deg); }
+    30%  { transform: translate(-18px, -18px) rotate(-1.4deg); }
+    36%  { transform: translate(20px, 14px) rotate(1.6deg); }
+    42%  { transform: translate(-22px, 10px) rotate(-1.5deg); }
+    48%  { transform: translate(18px, -14px) rotate(1.3deg); }
+    56%  { transform: translate(-16px, 12px) rotate(-1.1deg); }
+    64%  { transform: translate(14px, -10px) rotate(1deg); }
+    72%  { transform: translate(-12px, 8px) rotate(-0.8deg); }
+    80%  { transform: translate(10px, -6px) rotate(0.6deg); }
+    90%  { transform: translate(-6px, 4px) rotate(-0.3deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes iconShake {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-16deg) scale(1.14); }
+    40% { transform: rotate(16deg) scale(1.18); }
+    60% { transform: rotate(-12deg) scale(1.12); }
+    80% { transform: rotate(12deg) scale(1.08); }
+  }
+  body.msn-buzzing .container,
+  body.msn-buzzing header {
+    animation: msnNudge 0.85s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  .msn-fullscreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 999999;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .msn-fullscreen.active {
+    display: flex;
+  }
+  .msn-window {
+    width: min(96vw, 980px);
+    min-height: min(82vh, 620px);
+    border-radius: 22px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #eff6ff 0%, #ffffff 26%, #f8fafc 100%);
+    border: 4px solid #3b82f6;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 8px rgba(59, 130, 246, 0.25);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .msn-window.buzz-anim {
+    animation: msnNudge 0.85s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  .msn-window.is-penalty {
+    border-color: #ef4444;
+    background: linear-gradient(180deg, #fee2e2 0%, #fff5f5 30%, #ffffff 100%);
+    box-shadow: 0 30px 90px rgba(127, 29, 29, 0.75), 0 0 0 10px rgba(239, 68, 68, 0.32);
+  }
+  .msn-window.is-bonus {
+    border-color: #22c55e;
+    background: linear-gradient(180deg, #dcfce7 0%, #f0fdf4 30%, #ffffff 100%);
+    box-shadow: 0 30px 90px rgba(20, 83, 45, 0.7), 0 0 0 10px rgba(34, 197, 94, 0.3);
+  }
+  .msn-titlebar {
+    background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 55%, #60a5fa 100%);
+    color: #fff;
+    padding: 14px 22px;
+    font-weight: 800;
+    font-size: 1.05rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    letter-spacing: 0.01em;
+  }
+  .msn-window.is-penalty .msn-titlebar {
+    background: linear-gradient(90deg, #991b1b 0%, #dc2626 60%, #ef4444 100%);
+  }
+  .msn-window.is-bonus .msn-titlebar {
+    background: linear-gradient(90deg, #166534 0%, #16a34a 60%, #22c55e 100%);
+  }
+  .msn-body {
+    flex: 1;
+    padding: 32px 38px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 18px;
+  }
+  .msn-icon {
+    font-size: 5rem;
+    line-height: 1;
+    animation: iconShake 0.7s ease-in-out 2;
+  }
+  .msn-nudge-line {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1.5px dashed #f59e0b;
+    padding: 6px 18px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .msn-heading {
+    font-size: clamp(1.4rem, 2.8vw, 2.1rem);
+    font-weight: 900;
+    color: #1e3a5f;
+    margin: 0;
+  }
+  .msn-window.is-penalty .msn-heading { color: #991b1b; }
+  .msn-window.is-bonus .msn-heading { color: #166534; }
+  .msn-message {
+    font-size: clamp(1.65rem, 3.7vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.28;
+    color: #0f172a;
+    max-width: 860px;
+    word-break: break-word;
+  }
+  .msn-footer {
+    padding: 18px 28px;
+    background: rgba(15, 23, 42, 0.04);
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
+    display: flex;
+    justify-content: center;
+  }
+  .msn-close-btn {
+    font-size: 1.15rem;
+    font-weight: 800;
+    padding: 14px 36px;
+    border-radius: 12px;
+    border: none;
+    background: #1e3a5f;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(30, 58, 95, 0.3);
+    transition: transform 0.12s, opacity 0.2s;
+  }
+  .msn-close-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .msn-close-btn:not(:disabled):hover {
+    transform: scale(1.03);
+    background: #1d4ed8;
+  }
+
   /* Print styles */
   @media print {
     header, .profile-bar, .nav-sessions, .no-print { display: none !important; }
@@ -696,14 +852,22 @@
 
 <div class="container">
 
-  <!-- Overlay flotante para mensajes y penalizaciones en directo del profesor -->
-  <div id="teacher-live-overlay" class="no-print" style="display:none;position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:9999;width:min(92vw,620px);border-radius:14px;padding:18px 20px;box-shadow:0 16px 40px rgba(15,23,42,0.38);border:2.5px solid #1e3a5f;background:#fff;">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-      <div style="flex:1;">
-        <div id="tlo-title" style="font-weight:900;font-size:1.12rem;margin-bottom:6px;">📢 Mensaje del profesor</div>
-        <div id="tlo-body" style="font-size:1.02rem;line-height:1.45;color:#0f172a;font-weight:600;"></div>
+  <!-- Ventana a PANTALLA COMPLETA estilo MSN Messenger con Zumbido -->
+  <div id="teacher-live-overlay" class="msn-fullscreen no-print">
+    <div id="msn-win" class="msn-window">
+      <div class="msn-titlebar">
+        <span id="msn-bar-title">💬 MSN Messenger Escolar · Profesor Hugo Sierra — 3.º ESO D</span>
+        <span id="msn-bar-time" style="font-size:0.88rem;opacity:0.9;">EN DIRECTO</span>
       </div>
-      <button class="btn btn-primary btn-sm" onclick="document.getElementById('teacher-live-overlay').style.display='none'">Entendido</button>
+      <div class="msn-body">
+        <div id="tlo-icon" class="msn-icon">📳</div>
+        <div id="tlo-nudge-tag" class="msn-nudge-line">━━━━ ¡El profesor os acaba de enviar un ZUMBIDO! ━━━━</div>
+        <h2 id="tlo-title" class="msn-heading">📢 Mensaje del profesor</h2>
+        <div id="tlo-body" class="msn-message"></div>
+      </div>
+      <div class="msn-footer">
+        <button id="tlo-close-btn" class="msn-close-btn" onclick="closeTeacherOverlay()">✅ ENTENDIDO, VOLVER AL TRABAJO</button>
+      </div>
     </div>
   </div>
 
@@ -1641,50 +1805,155 @@ function getEffectiveFinalLives() {
     : getTeamLives();
 }
 
-function playAlertTone(isNegative) {
+let sharedAudioCtx = null;
+function unlockAudioOnce() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = isNegative ? 'sawtooth' : 'sine';
-    osc.frequency.setValueAtTime(isNegative ? 260 : 580, ctx.currentTime);
-    if (isNegative) osc.frequency.linearRampToValueAtTime(170, ctx.currentTime + 0.28);
-    else osc.frequency.linearRampToValueAtTime(760, ctx.currentTime + 0.2);
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.33);
+    if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
   } catch (e) {}
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+}
+
+// Sonido clásico de ZUMBIDO estilo MSN Messenger (doble vibración metálica trrr-dring!)
+function playMsnBuzzSound(kind) {
+  try {
+    if (navigator.vibrate) navigator.vibrate([160, 70, 220, 70, 180]);
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    const ctx = sharedAudioCtx;
+    const now = ctx.currentTime;
+
+    if (kind === 'penalty') {
+      // Zumbido + sirena grave de pérdida de vida
+      [0, 0.24, 0.48].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(i === 2 ? 175 : 245, now + offset);
+        lfo.frequency.setValueAtTime(34, now + offset);
+        lfoGain.gain.setValueAtTime(28, now + offset);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        g.gain.setValueAtTime(0.28, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.008, now + offset + 0.21);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        lfo.start(now + offset);
+        osc.start(now + offset);
+        lfo.stop(now + offset + 0.22);
+        osc.stop(now + offset + 0.22);
+      });
+      return;
+    }
+
+    // Doble ráfaga vibrante característica del Zumbido MSN (trrr-ding-trrr!)
+    const bursts = [
+      { t: 0.00, dur: 0.24, freqs: [587.33, 739.99, 880.0] },
+      { t: 0.29, dur: 0.36, freqs: [659.25, 830.61, 987.77] }
+    ];
+    bursts.forEach(b => {
+      b.freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const gain = ctx.createGain();
+
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, now + b.t);
+
+        // Vibrato rápido 32 Hz típico del timbre de zumbido
+        lfo.type = 'square';
+        lfo.frequency.setValueAtTime(32, now + b.t);
+        lfoGain.gain.setValueAtTime(22, now + b.t);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        gain.gain.setValueAtTime(0.16, now + b.t);
+        gain.gain.exponentialRampToValueAtTime(0.005, now + b.t + b.dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        lfo.start(now + b.t);
+        osc.start(now + b.t);
+        lfo.stop(now + b.t + b.dur + 0.01);
+        osc.stop(now + b.t + b.dur + 0.01);
+      });
+    });
+  } catch (e) {}
+}
+
+let overlayUnlockTimer = null;
+function closeTeacherOverlay() {
+  const box = document.getElementById('teacher-live-overlay');
+  if (box) box.classList.remove('active');
+  document.body.classList.remove('msn-buzzing');
+}
+
+function triggerScreenBuzz() {
+  document.body.classList.remove('msn-buzzing');
+  const win = document.getElementById('msn-win');
+  if (win) win.classList.remove('buzz-anim');
+  void document.body.offsetWidth; // Reflow para relanzar animación
+  document.body.classList.add('msn-buzzing');
+  if (win) win.classList.add('buzz-anim');
 }
 
 function showTeacherOverlay(kind, titleText, bodyHtml) {
   const box = document.getElementById('teacher-live-overlay');
+  const win = document.getElementById('msn-win');
+  const iconEl = document.getElementById('tlo-icon');
+  const tagEl = document.getElementById('tlo-nudge-tag');
   const tEl = document.getElementById('tlo-title');
   const bEl = document.getElementById('tlo-body');
-  if (!box || !tEl || !bEl) return;
+  const timeEl = document.getElementById('msn-bar-time');
+  const closeBtn = document.getElementById('tlo-close-btn');
+  if (!box || !win || !tEl || !bEl) return;
+
+  win.classList.remove('is-penalty', 'is-bonus');
   if (kind === 'penalty') {
-    box.style.background = '#fef2f2';
-    box.style.borderColor = '#dc2626';
-    tEl.style.color = '#991b1b';
-    playAlertTone(true);
+    win.classList.add('is-penalty');
+    if (iconEl) iconEl.textContent = '💔';
+    if (tagEl) tagEl.textContent = '━━━━ ¡ZUMBIDO DE PENALIZACIÓN (−1 VIDA)! ━━━━';
   } else if (kind === 'bonus') {
-    box.style.background = '#f0fdf4';
-    box.style.borderColor = '#16a34a';
-    tEl.style.color = '#166534';
-    playAlertTone(false);
+    win.classList.add('is-bonus');
+    if (iconEl) iconEl.textContent = '❤️';
+    if (tagEl) tagEl.textContent = '━━━━ ¡ZUMBIDO DE BONIFICACIÓN (+1 VIDA)! ━━━━';
   } else {
-    box.style.background = '#fffbeb';
-    box.style.borderColor = '#d97706';
-    tEl.style.color = '#92400e';
-    playAlertTone(false);
+    if (iconEl) iconEl.textContent = '📳';
+    if (tagEl) tagEl.textContent = '━━━━ ¡El profesor os acaba de enviar un ZUMBIDO! ━━━━';
   }
+
+  if (timeEl) timeEl.textContent = 'EN DIRECTO · ' + formatNowTime();
   tEl.textContent = titleText;
   bEl.innerHTML = bodyHtml;
-  box.style.display = 'block';
+  box.classList.add('active');
+
+  triggerScreenBuzz();
+  playMsnBuzzSound(kind);
+
+  // Segundo mini-zumbido a los 950 ms como en Messenger cuando es aviso importante
+  setTimeout(() => {
+    if (box.classList.contains('active')) triggerScreenBuzz();
+  }, 950);
+
+  if (closeBtn) {
+    clearTimeout(overlayUnlockTimer);
+    closeBtn.disabled = true;
+    closeBtn.textContent = '⏳ Leed el mensaje...';
+    overlayUnlockTimer = setTimeout(() => {
+      closeBtn.disabled = false;
+      closeBtn.textContent = '✅ ENTENDIDO, VOLVER AL TRABAJO';
+    }, 1400);
+  }
 }
 
 function applyTeacherLifeDelta(delta, reason) {
