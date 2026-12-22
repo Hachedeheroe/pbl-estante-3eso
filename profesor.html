@@ -306,6 +306,7 @@
     <div class="stats-row">
       <div class="pill">💻 Chromebooks activos hoy: <span id="st-active">0</span></div>
       <div class="pill">👥 Equipos con registro: <span id="st-groups">0</span> / 8</div>
+      <button class="btn btn-outline" onclick="forceReloadAll()" title="Recarga remotamente los Chromebooks que ya tengan esta versión">🔄 Recargar Chromebooks</button>
       <button class="btn btn-outline" onclick="toggleProjector()" id="btn-proj">📺 Modo Pizarra / Proyector</button>
     </div>
   </div>
@@ -606,6 +607,12 @@ function sendBroadcastPreset(text) {
   const cmd = { action: 'teacher_msg', ts: Date.now(), text: text };
   activeSockets.forEach(s => s.publish && s.publish('pcsa/3esod/estante/9c4e7b1a/cmd/all', cmd, false));
   showActionToast(`📢 Mensaje enviado a TODA la clase: «${text}»`);
+}
+
+function forceReloadAll() {
+  const cmd = { action: 'force_reload', ts: Date.now() };
+  activeSockets.forEach(s => s.publish && s.publish('pcsa/3esod/estante/9c4e7b1a/cmd/all', cmd, false));
+  showActionToast('🔄 Orden de recarga enviada a todos los Chromebooks.');
 }
 
 function updateConnUI() {

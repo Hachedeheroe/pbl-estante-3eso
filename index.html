@@ -1178,10 +1178,10 @@
             <option value="20">20 números completos por integrante</option>
           </select>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <label for="final-lives-input" style="font-size:0.82rem;font-weight:700;">Vidas del equipo:</label>
-          <input type="number" id="final-lives-input" min="0" max="10" style="width:68px;padding:6px;text-align:center;font-weight:700;" oninput="saveFinalLivesManual()">
-          <span style="font-size:0.8rem;color:var(--muted);">(−1 por llamada de atención)</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;padding:6px 14px;border-radius:999px;border:1.5px solid #cbd5e1;">
+          <span style="font-size:0.84rem;font-weight:800;color:var(--primary);">🔒 Vidas oficiales del equipo:</span>
+          <span style="font-size:1.05rem;font-weight:900;color:#b91c1c;">❤️ <span id="final-lives-locked">0</span></span>
+          <span style="font-size:0.78rem;color:var(--muted);">(controladas por el profesor)</span>
         </div>
       </div>
 
@@ -1622,6 +1622,8 @@ function mergeWithDefaults(parsed) {
   if (!Array.isArray(merged.finalTeam.turns) || merged.finalTeam.turns.length !== 4) {
     merged.finalTeam.turns = def.finalTeam.turns;
   }
+  // Anular cualquier vida manual auto-asignada por alumnos en versiones previas
+  merged.finalTeam.manualLives = null;
   merged.meta = Object.assign({}, def.meta, (parsed && parsed.meta) || {});
   if (!Array.isArray(merged.meta.indiv) || merged.meta.indiv.length !== 4) {
     merged.meta.indiv = def.meta.indiv;
@@ -1800,9 +1802,7 @@ function getTeamLives() {
   return Math.max(0, Math.min(10, (state.lab.lives || 0) + (state.vf.lives || 0) + (state.teacherDelta || 0)));
 }
 function getEffectiveFinalLives() {
-  return state.finalTeam.manualLives !== null && state.finalTeam.manualLives !== ''
-    ? Math.max(0, Math.min(10, Number(state.finalTeam.manualLives)))
-    : getTeamLives();
+  return getTeamLives();
 }
 
 let sharedAudioCtx = null;
@@ -1957,14 +1957,11 @@ function showTeacherOverlay(kind, titleText, bodyHtml) {
 }
 
 function applyTeacherLifeDelta(delta, reason) {
-  const curEff = getEffectiveFinalLives();
+  const curEff = getTeamLives();
   const nextLives = Math.max(0, Math.min(10, curEff + delta));
   state.teacherDelta = (state.teacherDelta || 0) + (nextLives - curEff);
-  if (state.finalTeam.manualLives !== null && state.finalTeam.manualLives !== '') {
-    state.finalTeam.manualLives = nextLives;
-  }
   persist();
-  if (state.finalTeam.checked) renderFinalTeam();
+  renderFinalTeam();
   if (delta < 0) {
     showTeacherOverlay(
       'penalty',
@@ -2033,7 +2030,7 @@ function applyYesterdayBackup(customPayload) {
       if (!state.vf.ex[q.id]) state.vf.ex[q.id] = '(Sesión 1)';
     });
   }
-  state.finalTeam.manualLives = bk.lives;
+  state.finalTeam.manualLives = null;
   state.tab = bk.goTab || 'creacion';
   restoredSource = 'la Sesión 1 de ayer';
   persist();
@@ -2057,9 +2054,9 @@ function updateHUD() {
     saveTxt.textContent = `Guardado ${state.savedAt}`;
   }
 
-  const finalInput = document.getElementById('final-lives-input');
-  if (finalInput && document.activeElement !== finalInput) {
-    finalInput.value = getEffectiveFinalLives();
+  const finalLocked = document.getElementById('final-lives-locked');
+  if (finalLocked) {
+    finalLocked.textContent = lives;
   }
 }
 
@@ -2495,12 +2492,7 @@ function onFinalModeChange() {
   }
 }
 
-function saveFinalLivesManual() {
-  const val = document.getElementById('final-lives-input').value;
-  state.finalTeam.manualLives = val === '' ? null : Math.max(0, Math.min(10, Number(val)));
-  persist();
-  if (state.finalTeam.checked) renderFinalTeam();
-}
+// Vidas bloqueadas: solo modificables mediante pruebas selladas o comandos del profesor
 
 function selectFinalMember(idx) {
   state.finalTeam.activeMember = idx;
@@ -3042,6 +3034,8 @@ initUI();
                   isAll ? '📢 Mensaje del profesor para toda la clase' : `📢 Mensaje del profesor para el Grupo ${state.team.group}`,
                   escapeHtml(cmd.text || '')
                 );
+              } else if (cmd.action === 'force_reload') {
+                window.location.reload();
               }
             }
           } catch (e) {}
