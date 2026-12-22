@@ -90,6 +90,8 @@
     cursor: pointer;
   }
   .btn:hover { background: #1d4ed8; }
+  .btn-ok { background: #16a34a; }
+  .btn-ok:hover { background: #15803d; }
   .btn-outline {
     background: transparent;
     border-color: var(--border);
@@ -102,19 +104,25 @@
     margin: 18px auto 48px;
     padding: 0 18px;
   }
-  .notice {
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 0.88rem;
-    color: #bae6fd;
+  .rescue-box {
+    background: rgba(34, 197, 94, 0.12);
+    border: 1.5px solid rgba(34, 197, 94, 0.45);
+    border-radius: 12px;
+    padding: 14px 16px;
     margin-bottom: 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+  }
+  .rescue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+  }
+  .rescue-item {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
   }
   .warn-dup {
     background: rgba(245, 158, 11, 0.16);
@@ -146,12 +154,8 @@
     border-color: #22c55e;
     box-shadow: 0 4px 20px rgba(34, 197, 94, 0.1);
   }
-  .g-card.idle {
-    border-color: #f59e0b;
-  }
-  .g-card.offline {
-    opacity: 0.52;
-  }
+  .g-card.idle { border-color: #f59e0b; }
+  .g-card.offline { opacity: 0.65; }
   .g-top {
     display: flex;
     justify-content: space-between;
@@ -221,7 +225,27 @@
   }
   .bar-fill.done { background: var(--ok); }
 
-  /* Modo Proyector (oculta detalles finos y agranda vidas/estado) */
+  .ctrl-bar {
+    border-top: 1px dashed var(--border);
+    padding-top: 8px;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ctrl-bar input {
+    width: 52px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+  }
+
   body.projector .detail-only { display: none; }
   body.projector .g-title { font-size: 1.35rem; }
   body.projector .lives-box { font-size: 1.25rem; }
@@ -239,18 +263,44 @@
       <small style="color:var(--muted);" id="conn-label">Conectando al canal en tiempo real...</small>
     </div>
     <div class="stats-row">
-      <div class="pill">💻 Chromebooks activos: <span id="st-active">0</span></div>
-      <div class="pill">👥 Equipos conectados: <span id="st-groups">0</span> / 8</div>
+      <div class="pill">💻 Chromebooks activos hoy: <span id="st-active">0</span></div>
+      <div class="pill">👥 Equipos con registro: <span id="st-groups">0</span> / 8</div>
       <button class="btn btn-outline" onclick="toggleProjector()" id="btn-proj">📺 Modo Pizarra / Proyector</button>
-      <button class="btn btn-outline" onclick="clearOldDevices()" title="Oculta pruebas antiguas de esta vista">🧹 Limpiar inactivos</button>
     </div>
   </div>
 </header>
 
 <div class="container">
-  <div class="notice">
-    <span>💡 <strong>Si tus alumnos ya tenían la web abierta antes de activar este panel:</strong> pídeles que pulsen <strong>Recargar (⟳ / F5)</strong> una sola vez (no perderán nada de lo escrito y aparecerán aquí al instante).</span>
-    <span style="font-size:0.8rem;opacity:0.85;">RGPD: solo métricas de equipo e iniciales</span>
+
+  <!-- Panel de rescate de las sesiones de ayer -->
+  <div class="rescue-box detail-only">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <strong style="color:#86efac;font-size:1rem;">🛟 Sesiones de ayer (21 dic) recuperadas del servidor</strong>
+        <div style="font-size:0.84rem;color:#cbd5e1;margin-top:2px;">
+          Los Chromebooks del colegio borran su memoria local al apagarlos, pero recuperamos del canal en vivo estas 3 sesiones selladas ayer. Pulsa el botón para <strong>restaurarlas directamente en los Chromebooks de esos grupos</strong> (pídeles antes que recarguen con <code>F5</code>):
+        </div>
+      </div>
+      <button class="btn btn-ok" onclick="pushAllYesterdayBackups()">⚡ Restaurar G1, G3 y G4 en sus Chromebooks ahora</button>
+    </div>
+    <div class="rescue-grid">
+      <div class="rescue-item">
+        <strong>Grupo 1 (Saioa S. · Adrián M.) → ❤️ 6 vidas</strong><br>
+        Prueba 1: <strong>15/20</strong> (+3 ❤️) · Mural: 4/4 · V/F: <strong>3/5</strong> (+3 ❤️) · Diario S1: 2/2
+      </div>
+      <div class="rescue-item">
+        <strong>Grupo 3 (Juan P.) → ❤️ 9 vidas</strong><br>
+        Prueba 1: <strong>17/20</strong> (+4 ❤️) · Mural: 4/4 · V/F: <strong>5/5</strong> (+5 ❤️) · Diario S1: 2/2
+      </div>
+      <div class="rescue-item">
+        <strong>Grupo 4 (Yago C.) → ❤️ 8 vidas</strong><br>
+        Prueba 1: <strong>18/20</strong> (+4 ❤️) · Mural: 4/4 · V/F: <strong>4/5</strong> (+4 ❤️)
+      </div>
+    </div>
+    <div style="font-size:0.8rem;color:#94a3b8;">
+      💡 <em>¿Otro grupo (ej. G2, G5…) terminó ayer antes de activar el panel?</em> Pon sus vidas de ayer en la casilla <strong>«Enviar vidas S1»</strong> de su tarjeta abajo y pulsa <strong>Enviar</strong>: su Chromebook recibirá las vidas al instante y pasará a la Sesión 2.
+    </div>
+    <div id="push-feedback" style="display:none;margin-top:8px;color:#86efac;font-weight:700;font-size:0.86rem;"></div>
   </div>
 
   <div class="warn-dup" id="dup-warning"></div>
@@ -260,10 +310,17 @@
 
 <script>
 const TOPIC_FILTER = 'pcsa/3esod/estante/9c4e7b1a/dev/#';
+const CMD_TOPIC_PREFIX = 'pcsa/3esod/estante/9c4e7b1a/cmd/g';
 const BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt'
 ];
+
+const YESTERDAY_BACKUPS = {
+  1: { members: ['Saioa S.', 'Adrián M.', '', ''], labScore: 15, labLives: 3, mural: 4, vfScore: 3, vfLives: 3, lives: 6 },
+  3: { members: ['Juan P.', '', '', ''], labScore: 17, labLives: 4, mural: 4, vfScore: 5, vfLives: 5, lives: 9 },
+  4: { members: ['Yago C.', '', '', ''], labScore: 18, labLives: 4, mural: 4, vfScore: 4, vfLives: 4, lives: 8 }
+};
 
 const TAB_LABELS = {
   entreno: '1. Entrenamiento (Ficha 2)',
@@ -276,12 +333,10 @@ const TAB_LABELS = {
   report: '8. Entregando Informe del Equipo'
 };
 
-// Mapa devId -> snapshot
 const devices = {};
-let hiddenBeforeTs = 0;
+const activeSockets = [];
 let connectedCount = 0;
 
-/* Decodificador/Codificador mínimo MQTT 3.1.1 */
 function encLen(len) {
   const out = [];
   do {
@@ -318,6 +373,12 @@ function buildSubscribe(pktId, topic) {
   const rem = concatBytes([new Uint8Array([(pktId >> 8) & 0xff, pktId & 0xff]), encStr(topic), new Uint8Array([0])]);
   return concatBytes([new Uint8Array([0x82, ...encLen(rem.length)]), rem]);
 }
+function buildPublish(topic, jsonStr, retain) {
+  const t = encStr(topic);
+  const p = new TextEncoder().encode(jsonStr);
+  const rem = concatBytes([t, p]);
+  return concatBytes([new Uint8Array([0x30 | (retain ? 1 : 0), ...encLen(rem.length)]), rem]);
+}
 
 function parseIncomingPackets(buf) {
   let i = 0;
@@ -336,7 +397,6 @@ function parseIncomingPackets(buf) {
     if (pktEnd > buf.length) return;
 
     if ((type & 0xf0) === 0x30) {
-      // PUBLISH
       const tLen = (buf[idx] << 8) | buf[idx + 1];
       let pStart = idx + 2 + tLen;
       const qos = (type >> 1) & 0x03;
@@ -364,6 +424,7 @@ function connectSubscriber(url) {
   let ws = null;
   let pingTimer = null;
   let counted = false;
+  const handle = { publish: null };
 
   function open() {
     try {
@@ -394,7 +455,48 @@ function connectSubscriber(url) {
     };
     ws.onerror = () => {};
   }
+
+  handle.publish = (topic, obj, retain) => {
+    if (ws && ws.readyState === 1) {
+      ws.send(buildPublish(topic, JSON.stringify(obj), !!retain));
+    }
+  };
   open();
+  return handle;
+}
+
+function sendRestoreToGroup(g, payload) {
+  const cmd = { action: 'restore_s1', ts: Date.now(), payload: Object.assign({ goTab: 'creacion' }, payload) };
+  activeSockets.forEach(s => s.publish && s.publish(CMD_TOPIC_PREFIX + g, cmd, false));
+  const fb = document.getElementById('push-feedback');
+  if (fb) {
+    fb.style.display = 'block';
+    fb.textContent = `✅ Orden enviada al Grupo ${g} (${payload.lives} ❤️ vidas restauradas → pasan a Sesión 2).`;
+  }
+}
+
+function pushAllYesterdayBackups() {
+  [1, 3, 4].forEach(g => sendRestoreToGroup(g, YESTERDAY_BACKUPS[g]));
+  const fb = document.getElementById('push-feedback');
+  if (fb) {
+    fb.style.display = 'block';
+    fb.textContent = '✅ Sesiones de ayer enviadas en vivo a Grupo 1 (6 ❤️), Grupo 3 (9 ❤️) y Grupo 4 (8 ❤️).';
+  }
+}
+
+function sendCustomLives(g) {
+  const inp = document.getElementById('custom-lv-' + g);
+  const lv = Math.max(0, Math.min(10, Number(inp ? inp.value : 0)));
+  const bk = YESTERDAY_BACKUPS[g] || {
+    members: ['', '', '', ''],
+    labLives: Math.min(5, Math.ceil(lv / 2)),
+    labScore: Math.min(5, Math.ceil(lv / 2)) * 4,
+    vfLives: Math.max(0, lv - Math.min(5, Math.ceil(lv / 2))),
+    vfScore: Math.max(0, lv - Math.min(5, Math.ceil(lv / 2))),
+    lives: lv
+  };
+  const payload = Object.assign({}, bk, { lives: lv });
+  sendRestoreToGroup(g, payload);
 }
 
 function updateConnUI() {
@@ -402,7 +504,7 @@ function updateConnUI() {
   const lbl = document.getElementById('conn-label');
   if (connectedCount > 0) {
     dot.className = 'live-dot connected';
-    lbl.textContent = 'En vivo · Recibiendo actividad de los Chromebooks en tiempo real';
+    lbl.textContent = 'En vivo · Conectado con los Chromebooks del aula';
   } else {
     dot.className = 'live-dot';
     lbl.textContent = 'Reconectando al canal en tiempo real...';
@@ -420,18 +522,17 @@ function agoText(ts) {
   if (sec < 60) return `hace ${sec} s`;
   const min = Math.floor(sec / 60);
   if (min < 60) return `hace ${min} min`;
-  return `hace ${Math.floor(min / 60)} h`;
+  return `ayer / hace ${Math.floor(min / 60)} h`;
 }
 
 function renderDashboard() {
-  const now = Date.now();
-  const activeDevs = Object.values(devices).filter(d => (d.ts || 0) > hiddenBeforeTs);
+  // No re-renderizar si el profe está escribiendo un número en un input
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
 
-  // Agrupar dispositivos por grupo 1..8
+  const now = Date.now();
+  const allDevs = Object.values(devices);
   const byGroup = { 1:[], 2:[], 3:[], 4:[], 5:[], 6:[], 7:[], 8:[] };
-  activeDevs.forEach(d => {
-    if (byGroup[d.g]) byGroup[d.g].push(d);
-  });
+  allDevs.forEach(d => { if (byGroup[d.g]) byGroup[d.g].push(d); });
 
   let onlineChromebooks = 0;
   let connectedGroups = 0;
@@ -441,7 +542,7 @@ function renderDashboard() {
     byGroup[g].sort((a, b) => (b.ts || 0) - (a.ts || 0));
     const recentInGroup = byGroup[g].filter(d => now - (d.ts || 0) < 90000);
     onlineChromebooks += recentInGroup.length;
-    if (byGroup[g].length > 0) connectedGroups++;
+    if (byGroup[g].length > 0 || YESTERDAY_BACKUPS[g]) connectedGroups++;
     if (recentInGroup.length > 1) {
       dupWarnings.push(`Grupo ${g} (${recentInGroup.length} Chromebooks a la vez)`);
     }
@@ -453,7 +554,7 @@ function renderDashboard() {
   const dupEl = document.getElementById('dup-warning');
   if (dupWarnings.length) {
     dupEl.style.display = 'block';
-    dupEl.innerHTML = `⚠️ <strong>Aviso de aula:</strong> Hay más de un Chromebook abierto con el mismo número de grupo: <strong>${dupWarnings.join(', ')}</strong>. Recuérdales seleccionar su número de Grupo arriba a la derecha.`;
+    dupEl.innerHTML = `⚠️ <strong>Aviso de aula:</strong> Hay más de un Chromebook abierto con el mismo número de grupo: <strong>${dupWarnings.join(', ')}</strong>.`;
   } else {
     dupEl.style.display = 'none';
   }
@@ -461,42 +562,61 @@ function renderDashboard() {
   const grid = document.getElementById('groups-grid');
   let html = '';
   for (let g = 1; g <= 8; g++) {
-    const d = byGroup[g][0] || null;
-    if (!d) {
+    // Dispositivo más reciente de hoy vs mejor sesión con vidas de ayer
+    const latest = byGroup[g][0] || null;
+    const bestSaved = byGroup[g].find(x => (x.lives || 0) > 0) || null;
+    const bk = YESTERDAY_BACKUPS[g] || null;
+    const d = latest || bestSaved;
+
+    const defaultInputLives = (d && d.effLives) || (d && d.lives) || (bk && bk.lives) || 5;
+
+    if (!d && !bk) {
       html += `
         <div class="g-card offline">
           <div class="g-top">
             <div class="g-title">Grupo ${g} <span class="status-tag tag-off">Esperando...</span></div>
             <div class="lives-box">❤️ 0</div>
           </div>
-          <div class="members-line" style="color:var(--muted);">Aún no se ha conectado ningún Chromebook en el Grupo ${g}.</div>
+          <div class="members-line" style="color:var(--muted);">Sin conexión activa todavía en el Grupo ${g}.</div>
+          <div class="ctrl-bar detail-only">
+            <span style="font-size:0.76rem;color:var(--muted);">Enviar vidas S1:</span>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="number" id="custom-lv-${g}" min="0" max="10" value="${defaultInputLives}">
+              <button class="btn btn-ok" style="padding:4px 9px;font-size:0.76rem;" onclick="sendCustomLives(${g})">📤 Enviar</button>
+            </div>
+          </div>
         </div>
       `;
       continue;
     }
 
-    const ageMs = now - (d.ts || 0);
+    const ageMs = d ? (now - (d.ts || 0)) : 99999999;
     const stateCls = ageMs < 60000 ? 'online' : (ageMs < 300000 ? 'idle' : 'offline');
     const tagCls = ageMs < 60000 ? 'tag-on' : (ageMs < 300000 ? 'tag-idle' : 'tag-off');
-    const tagTxt = ageMs < 60000 ? `🟢 ${agoText(d.ts)}` : `🕒 ${agoText(d.ts)}`;
+    const tagTxt = d ? (ageMs < 60000 ? `🟢 ${agoText(d.ts)}` : `🕒 ${agoText(d.ts)}`) : '🛟 Ayer';
+
+    const shownLives = Math.max(d?.effLives || 0, d?.lives || 0, bk?.lives || 0);
+    const needsRestoreHint = bk && d && (d.effLives || 0) < bk.lives && (d.lives || 0) < bk.lives;
 
     const rolesIcons = ['👑', '📋', '🗣️', '⏱️'];
-    const memList = (d.members || [])
+    const rawMembers = (d && d.nCount > 0) ? d.members : (bk ? bk.members : []);
+    const memList = (rawMembers || [])
       .map((m, i) => m ? `${rolesIcons[i]} ${escapeHtml(m)}` : '')
       .filter(Boolean);
     const memHtml = memList.length ? memList.join(' · ') : '<span style="color:#fbbf24;">⚠️ Aún no han escrito sus nombres arriba</span>';
 
-    const labPct = Math.round(((d.lab?.ans || 0) / 20) * 100);
-    const labLabel = d.lab?.chk ? `✅ Sellada: ${d.lab.sc}/20 (+${d.lab.lv} ❤️)` : `${d.lab?.ans || 0} / 20 marcados`;
+    const labData = (d && (d.lab?.ans > 0 || d.lab?.chk)) ? d.lab : (bk ? { ans: 20, chk: true, sc: bk.labScore, lv: bk.labLives } : { ans: 0, chk: false });
+    const labPct = Math.round(((labData.ans || 0) / 20) * 100);
+    const labLabel = labData.chk ? `✅ Sellada: ${labData.sc}/20 (+${labData.lv} ❤️)` : `${labData.ans || 0} / 20 marcados`;
 
-    const muralPct = Math.round(((d.mural || 0) / 4) * 100);
-    const vfPct = Math.round(((d.vf?.ans || 0) / 5) * 100);
-    const vfLabel = d.vf?.chk ? `✅ Sellada: ${d.vf.sc}/5 (+${d.vf.lv} ❤️)` : `${d.vf?.ans || 0}/5 V/F · ${d.vf?.just || 0}/5 justif.`;
+    const vfData = (d && (d.vf?.ans > 0 || d.vf?.chk)) ? d.vf : (bk ? { ans: 5, just: 5, chk: true, sc: bk.vfScore, lv: bk.vfLives } : { ans: 0, just: 0, chk: false });
+    const vfPct = Math.round(((vfData.ans || 0) / 5) * 100);
+    const vfLabel = vfData.chk ? `✅ Sellada: ${vfData.sc}/5 (+${vfData.lv} ❤️)` : `${vfData.ans || 0}/5 V/F · ${vfData.just || 0}/5 justif.`;
 
-    const finTot = d.fin?.tot || 40;
-    const finPct = finTot ? Math.round(((d.fin?.ans || 0) / finTot) * 100) : 0;
-    let finLabel = `${d.fin?.turnsDone || 0}/${d.fin?.turnsTot || 4} turnos sellados (${d.fin?.ans || 0}/${finTot})`;
-    if (d.fin?.chk) {
+    const finTot = d?.fin?.tot || 40;
+    const finPct = finTot ? Math.round(((d?.fin?.ans || 0) / finTot) * 100) : 0;
+    let finLabel = `${d?.fin?.turnsDone || 0}/${d?.fin?.turnsTot || 4} turnos sellados (${d?.fin?.ans || 0}/${finTot})`;
+    if (d?.fin?.chk) {
       finLabel = d.fin.esc ? `🔓 ¡ESCAPARON! (${d.fin.sc}/${finTot})` : `🔒 No escaparon (${d.fin.sc}/${finTot})`;
     }
 
@@ -504,33 +624,36 @@ function renderDashboard() {
       <div class="g-card ${stateCls}">
         <div class="g-top">
           <div class="g-title">Grupo ${g} <span class="status-tag ${tagCls}">${tagTxt}</span></div>
-          <div class="lives-box">❤️ ${d.lives || 0}</div>
+          <div class="lives-box">❤️ ${d ? (d.effLives || d.lives || 0) : shownLives}${needsRestoreHint ? ` <small>(ayer: ${bk.lives})</small>` : ''}</div>
         </div>
         <div class="members-line">${memHtml}</div>
-        <div class="tab-now">📍 ${escapeHtml(TAB_LABELS[d.tab] || d.tab)}</div>
+        <div class="tab-now">📍 ${escapeHtml(TAB_LABELS[d?.tab] || 'Sesión 1 de ayer')}</div>
 
         <div class="metric">
           <div class="metric-head"><span>Prueba 1 · Estantes</span><strong>${labLabel}</strong></div>
-          <div class="bar"><div class="bar-fill ${d.lab?.chk ? 'done' : ''}" style="width:${labPct}%"></div></div>
-        </div>
-
-        <div class="metric detail-only">
-          <div class="metric-head"><span>Mural Digital (4 conjuntos)</span><strong>${d.mural || 0} / 4</strong></div>
-          <div class="bar"><div class="bar-fill ${d.mural === 4 ? 'done' : ''}" style="width:${muralPct}%"></div></div>
+          <div class="bar"><div class="bar-fill ${labData.chk ? 'done' : ''}" style="width:${labPct}%"></div></div>
         </div>
 
         <div class="metric">
           <div class="metric-head"><span>Prueba 2 · Verdadero / Falso</span><strong>${vfLabel}</strong></div>
-          <div class="bar"><div class="bar-fill ${d.vf?.chk ? 'done' : ''}" style="width:${vfPct}%"></div></div>
+          <div class="bar"><div class="bar-fill ${vfData.chk ? 'done' : ''}" style="width:${vfPct}%"></div></div>
         </div>
 
         <div class="metric detail-only">
-          <div class="metric-head"><span>Diario S1 · Reto S2</span><strong>Diario: ${d.d1 || 0}/2 · Reto: ${d.cr || 0} núm.</strong></div>
+          <div class="metric-head"><span>Reto creado (Ficha 5)</span><strong>${d?.cr || 0} números</strong></div>
         </div>
 
         <div class="metric">
           <div class="metric-head"><span>Prueba Definitiva (Relevo S2)</span><strong>${finLabel}</strong></div>
-          <div class="bar"><div class="bar-fill ${d.fin?.chk ? 'done' : ''}" style="width:${finPct}%"></div></div>
+          <div class="bar"><div class="bar-fill ${d?.fin?.chk ? 'done' : ''}" style="width:${finPct}%"></div></div>
+        </div>
+
+        <div class="ctrl-bar detail-only">
+          <span style="font-size:0.76rem;color:#86efac;">${needsRestoreHint ? '⚠️ Chromebook nuevo · Restaurar:' : 'Enviar vidas S1:'}</span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <input type="number" id="custom-lv-${g}" min="0" max="10" value="${defaultInputLives}">
+            <button class="btn btn-ok" style="padding:4px 9px;font-size:0.76rem;" onclick="sendCustomLives(${g})">📤 Enviar a G${g}</button>
+          </div>
         </div>
       </div>
     `;
@@ -544,13 +667,8 @@ function toggleProjector() {
   document.getElementById('btn-proj').textContent = on ? '🔍 Modo Profesor (Detalle)' : '📺 Modo Pizarra / Proyector';
 }
 
-function clearOldDevices() {
-  hiddenBeforeTs = Date.now() - 5000;
-  renderDashboard();
-}
-
 renderDashboard();
-BROKERS.forEach(connectSubscriber);
+BROKERS.forEach(u => activeSockets.push(connectSubscriber(u)));
 setInterval(renderDashboard, 5000);
 </script>
 </body>

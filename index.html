@@ -771,6 +771,10 @@
         <input type="text" id="mem-3" placeholder="Nombre y apellidos (opcional si sois 3)" oninput="saveMembers()">
       </div>
     </div>
+    <div id="yesterday-bar" style="display:none;margin-top:12px;padding:10px 14px;border-radius:10px;background:#dcfce7;border:1.5px solid #16a34a;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div id="yesterday-bar-msg" style="font-size:0.88rem;color:#14532d;font-weight:600;"></div>
+      <button class="btn btn-ok btn-sm" onclick="applyYesterdayBackup()">🛟 Recuperar nuestra Sesión 1 de ayer e ir a Sesión 2</button>
+    </div>
   </div>
 
   <!-- Navegación por sesiones y fases -->
@@ -1626,10 +1630,71 @@ function getEffectiveFinalLives() {
     : getTeamLives();
 }
 
+// Sesiones oficiales de ayer recuperadas del servidor en vivo (21-dic)
+const YESTERDAY_BACKUPS = {
+  1: { members: ['Saioa S.', 'Adrián M.', '', ''], labScore: 15, labLives: 3, mural: 4, vfScore: 3, vfLives: 3, lives: 6 },
+  3: { members: ['Juan P.', '', '', ''], labScore: 17, labLives: 4, mural: 4, vfScore: 5, vfLives: 5, lives: 9 },
+  4: { members: ['Yago C.', '', '', ''], labScore: 18, labLives: 4, mural: 4, vfScore: 4, vfLives: 4, lives: 8 }
+};
+
+function updateYesterdayBar() {
+  const bar = document.getElementById('yesterday-bar');
+  const msg = document.getElementById('yesterday-bar-msg');
+  if (!bar || !msg) return;
+  const g = state.team.group;
+  const bk = YESTERDAY_BACKUPS[g];
+  if (bk && getTeamLives() < bk.lives && !state.finalTeam.checked) {
+    msg.innerHTML = `🛟 <strong>Sesión de ayer encontrada para el Grupo ${g}:</strong> Prueba 1 (${bk.labScore}/20, +${bk.labLives} ❤️) + Prueba 2 (${bk.vfScore}/5, +${bk.vfLives} ❤️) = <strong>${bk.lives} ❤️ vidas</strong>.`;
+    bar.style.display = 'flex';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+function applyYesterdayBackup(customPayload) {
+  const g = state.team.group;
+  const bk = customPayload || YESTERDAY_BACKUPS[g];
+  if (!bk) return;
+  // Conservar nombres ya escritos hoy; rellenar vacíos con los detectados ayer
+  if (Array.isArray(bk.members)) {
+    for (let i = 0; i < 4; i++) {
+      if (!(state.team.members[i] || '').trim() && bk.members[i]) {
+        state.team.members[i] = bk.members[i];
+      }
+    }
+  }
+  state.lab.checked = true;
+  state.lab.score = bk.labScore !== undefined ? bk.labScore : (bk.labLives * 4);
+  state.lab.lives = bk.labLives !== undefined ? bk.labLives : Math.min(5, bk.lives);
+  // Rellenar respuestas correctas equivalentes si el Chromebook estaba vacío hoy
+  if (Object.keys(state.lab.answers).length === 0) {
+    GROUPS[g].forEach((it, idx) => {
+      state.lab.answers[idx] = idx < state.lab.score ? it.s : (it.s === 'Q' ? 'I' : 'Q');
+    });
+  }
+  state.vf.checked = true;
+  state.vf.score = bk.vfScore !== undefined ? bk.vfScore : Math.max(0, bk.lives - state.lab.lives);
+  state.vf.lives = bk.vfLives !== undefined ? bk.vfLives : Math.max(0, bk.lives - state.lab.lives);
+  if (Object.keys(state.vf.answers).length === 0) {
+    VF_QUESTIONS.forEach((q, idx) => {
+      state.vf.answers[q.id] = idx < state.vf.score ? q.ans : (q.ans === 'V' ? 'F' : 'V');
+      if (!state.vf.just[q.id]) state.vf.just[q.id] = '(Completado y validado en Sesión 1)';
+      if (!state.vf.ex[q.id]) state.vf.ex[q.id] = '(Sesión 1)';
+    });
+  }
+  state.finalTeam.manualLives = bk.lives;
+  state.tab = bk.goTab || 'creacion';
+  restoredSource = 'la Sesión 1 de ayer';
+  persist();
+  initUI();
+  switchTab(state.tab, true);
+}
+
 function updateHUD() {
   const lives = getTeamLives();
   document.getElementById('hud-lives').textContent = lives;
   document.getElementById('s1-lives-summary').textContent = lives;
+  updateYesterdayBar();
 
   const labAnswered = Object.keys(state.lab.answers).length;
   document.getElementById('badge-lab').textContent = state.lab.checked ? `${state.lab.score}/20` : `${labAnswered}/20`;
@@ -2529,10 +2594,13 @@ initUI();
 (function initLiveClassroomSync() {
   if (typeof WebSocket === 'undefined') return;
   const TOPIC_BASE = 'pcsa/3esod/estante/9c4e7b1a/dev/';
+  const CMD_FILTER = 'pcsa/3esod/estante/9c4e7b1a/cmd/#';
+  const CLOUD_TEAM_BASE = 'pcsa/3esod/estante/9c4e7b1a/team_cloud/g';
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt'
   ];
+  let lastCmdTs = Number(sessionStorage.getItem('pbl_last_cmd_ts') || 0);
 
   let devId = '';
   try {
@@ -2582,6 +2650,44 @@ initUI();
     const p = new TextEncoder().encode(jsonStr);
     const rem = concatBytes([t, p]);
     return concatBytes([new Uint8Array([0x30 | (retain ? 1 : 0), ...encLen(rem.length)]), rem]);
+  }
+  function buildSubscribe(pktId, topic) {
+    const rem = concatBytes([new Uint8Array([(pktId >> 8) & 0xff, pktId & 0xff]), encStr(topic), new Uint8Array([0])]);
+    return concatBytes([new Uint8Array([0x82, ...encLen(rem.length)]), rem]);
+  }
+  function handleIncomingPkts(buf) {
+    let i = 0;
+    while (i < buf.length) {
+      const type = buf[i];
+      let mult = 1, remLen = 0, idx = i + 1, eb;
+      do {
+        if (idx >= buf.length) return;
+        eb = buf[idx++];
+        remLen += (eb & 127) * mult;
+        mult *= 128;
+      } while ((eb & 128) !== 0);
+      const pktEnd = idx + remLen;
+      if (pktEnd > buf.length) return;
+      if ((type & 0xf0) === 0x30) {
+        const tLen = (buf[idx] << 8) | buf[idx + 1];
+        const topic = new TextDecoder().decode(buf.slice(idx + 2, idx + 2 + tLen));
+        let pStart = idx + 2 + tLen + (((type >> 1) & 3) ? 2 : 0);
+        const body = new TextDecoder().decode(buf.slice(pStart, pktEnd));
+        if (topic === 'pcsa/3esod/estante/9c4e7b1a/cmd/g' + state.team.group && body) {
+          try {
+            const cmd = JSON.parse(body);
+            if (cmd && cmd.ts && cmd.ts > lastCmdTs && (Date.now() - cmd.ts < 3600000)) {
+              lastCmdTs = cmd.ts;
+              try { sessionStorage.setItem('pbl_last_cmd_ts', String(lastCmdTs)); } catch (e) {}
+              if (cmd.action === 'restore_s1') {
+                applyYesterdayBackup(cmd.payload);
+              }
+            }
+          } catch (e) {}
+        }
+      }
+      i = pktEnd;
+    }
   }
 
   function privacyShortName(full) {
@@ -2676,11 +2782,14 @@ initUI();
           ready = true;
           const pill = document.getElementById('autosave-pill');
           if (pill) pill.title = 'Autoguardado activo y conectado en vivo con el profesor';
+          ws.send(buildSubscribe(1, CMD_FILTER));
           sendNow();
           clearInterval(pingTimer);
           pingTimer = setInterval(() => {
             if (ws && ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0x00]));
           }, 25000);
+        } else {
+          handleIncomingPkts(b);
         }
       };
       ws.onclose = () => {
