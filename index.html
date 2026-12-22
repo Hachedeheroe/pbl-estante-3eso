@@ -696,6 +696,17 @@
 
 <div class="container">
 
+  <!-- Overlay flotante para mensajes y penalizaciones en directo del profesor -->
+  <div id="teacher-live-overlay" class="no-print" style="display:none;position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:9999;width:min(92vw,620px);border-radius:14px;padding:18px 20px;box-shadow:0 16px 40px rgba(15,23,42,0.38);border:2.5px solid #1e3a5f;background:#fff;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div style="flex:1;">
+        <div id="tlo-title" style="font-weight:900;font-size:1.12rem;margin-bottom:6px;">📢 Mensaje del profesor</div>
+        <div id="tlo-body" style="font-size:1.02rem;line-height:1.45;color:#0f172a;font-weight:600;"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('teacher-live-overlay').style.display='none'">Entendido</button>
+    </div>
+  </div>
+
   <!-- Aviso de sesión restaurada -->
   <div id="restored-banner" class="callout ok no-print" style="display:none;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:0;margin-bottom:14px;">
     <span id="restored-banner-text">✅ Sesión del equipo recuperada correctamente. Podéis continuar donde lo dejasteis.</span>
@@ -1622,12 +1633,82 @@ function onGroupChange() {
 }
 
 function getTeamLives() {
-  return (state.lab.lives || 0) + (state.vf.lives || 0);
+  return Math.max(0, Math.min(10, (state.lab.lives || 0) + (state.vf.lives || 0) + (state.teacherDelta || 0)));
 }
 function getEffectiveFinalLives() {
   return state.finalTeam.manualLives !== null && state.finalTeam.manualLives !== ''
-    ? Number(state.finalTeam.manualLives)
+    ? Math.max(0, Math.min(10, Number(state.finalTeam.manualLives)))
     : getTeamLives();
+}
+
+function playAlertTone(isNegative) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isNegative ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(isNegative ? 260 : 580, ctx.currentTime);
+    if (isNegative) osc.frequency.linearRampToValueAtTime(170, ctx.currentTime + 0.28);
+    else osc.frequency.linearRampToValueAtTime(760, ctx.currentTime + 0.2);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.33);
+  } catch (e) {}
+}
+
+function showTeacherOverlay(kind, titleText, bodyHtml) {
+  const box = document.getElementById('teacher-live-overlay');
+  const tEl = document.getElementById('tlo-title');
+  const bEl = document.getElementById('tlo-body');
+  if (!box || !tEl || !bEl) return;
+  if (kind === 'penalty') {
+    box.style.background = '#fef2f2';
+    box.style.borderColor = '#dc2626';
+    tEl.style.color = '#991b1b';
+    playAlertTone(true);
+  } else if (kind === 'bonus') {
+    box.style.background = '#f0fdf4';
+    box.style.borderColor = '#16a34a';
+    tEl.style.color = '#166534';
+    playAlertTone(false);
+  } else {
+    box.style.background = '#fffbeb';
+    box.style.borderColor = '#d97706';
+    tEl.style.color = '#92400e';
+    playAlertTone(false);
+  }
+  tEl.textContent = titleText;
+  bEl.innerHTML = bodyHtml;
+  box.style.display = 'block';
+}
+
+function applyTeacherLifeDelta(delta, reason) {
+  const curEff = getEffectiveFinalLives();
+  const nextLives = Math.max(0, Math.min(10, curEff + delta));
+  state.teacherDelta = (state.teacherDelta || 0) + (nextLives - curEff);
+  if (state.finalTeam.manualLives !== null && state.finalTeam.manualLives !== '') {
+    state.finalTeam.manualLives = nextLives;
+  }
+  persist();
+  if (state.finalTeam.checked) renderFinalTeam();
+  if (delta < 0) {
+    showTeacherOverlay(
+      'penalty',
+      `💔 ¡Habéis perdido ${Math.abs(delta)} vida!`,
+      `${escapeHtml(reason || 'Llamada de atención del profesor.')}<br><span style="font-size:0.92rem;color:#7f1d1d;">Vidas actuales del Grupo ${state.team.group}: <strong>${getEffectiveFinalLives()} ❤️</strong></span>`
+    );
+  } else if (delta > 0) {
+    showTeacherOverlay(
+      'bonus',
+      `❤️ ¡El profesor os ha sumado +${delta} vida!`,
+      `${escapeHtml(reason || 'Bonificación del profesor.')}<br><span style="font-size:0.92rem;color:#14532d;">Vidas actuales del Grupo ${state.team.group}: <strong>${getEffectiveFinalLives()} ❤️</strong></span>`
+    );
+  }
 }
 
 // Sesiones oficiales de ayer recuperadas del servidor en vivo (21-dic)
@@ -1675,6 +1756,7 @@ function applyYesterdayBackup(customPayload) {
   state.vf.checked = true;
   state.vf.score = bk.vfScore !== undefined ? bk.vfScore : Math.max(0, bk.lives - state.lab.lives);
   state.vf.lives = bk.vfLives !== undefined ? bk.vfLives : Math.max(0, bk.lives - state.lab.lives);
+  state.teacherDelta = 0;
   if (Object.keys(state.vf.answers).length === 0) {
     VF_QUESTIONS.forEach((q, idx) => {
       state.vf.answers[q.id] = idx < state.vf.score ? q.ans : (q.ans === 'V' ? 'F' : 'V');
@@ -1691,7 +1773,7 @@ function applyYesterdayBackup(customPayload) {
 }
 
 function updateHUD() {
-  const lives = getTeamLives();
+  const lives = getEffectiveFinalLives();
   document.getElementById('hud-lives').textContent = lives;
   document.getElementById('s1-lives-summary').textContent = lives;
   updateYesterdayBar();
@@ -2673,14 +2755,24 @@ initUI();
         const topic = new TextDecoder().decode(buf.slice(idx + 2, idx + 2 + tLen));
         let pStart = idx + 2 + tLen + (((type >> 1) & 3) ? 2 : 0);
         const body = new TextDecoder().decode(buf.slice(pStart, pktEnd));
-        if (topic === 'pcsa/3esod/estante/9c4e7b1a/cmd/g' + state.team.group && body) {
+        const isMyGroup = (topic === 'pcsa/3esod/estante/9c4e7b1a/cmd/g' + state.team.group);
+        const isAll = (topic === 'pcsa/3esod/estante/9c4e7b1a/cmd/all');
+        if ((isMyGroup || isAll) && body) {
           try {
             const cmd = JSON.parse(body);
             if (cmd && cmd.ts && cmd.ts > lastCmdTs && (Date.now() - cmd.ts < 3600000)) {
               lastCmdTs = cmd.ts;
               try { sessionStorage.setItem('pbl_last_cmd_ts', String(lastCmdTs)); } catch (e) {}
-              if (cmd.action === 'restore_s1') {
+              if (cmd.action === 'restore_s1' && isMyGroup) {
                 applyYesterdayBackup(cmd.payload);
+              } else if (cmd.action === 'adjust_lives' && isMyGroup) {
+                applyTeacherLifeDelta(Number(cmd.delta) || 0, cmd.reason || '');
+              } else if (cmd.action === 'teacher_msg') {
+                showTeacherOverlay(
+                  'msg',
+                  isAll ? '📢 Mensaje del profesor para toda la clase' : `📢 Mensaje del profesor para el Grupo ${state.team.group}`,
+                  escapeHtml(cmd.text || '')
+                );
               }
             }
           } catch (e) {}

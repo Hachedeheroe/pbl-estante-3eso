@@ -92,6 +92,45 @@
   .btn:hover { background: #1d4ed8; }
   .btn-ok { background: #16a34a; }
   .btn-ok:hover { background: #15803d; }
+  .btn-danger { background: #dc2626; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-sm { padding: 4px 9px; font-size: 0.76rem; border-radius: 6px; }
+  .broadcast-box {
+    background: var(--surface);
+    border: 1.5px solid #475569;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .broadcast-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .msg-input {
+    flex: 1;
+    min-width: 150px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: #fff;
+    font-size: 0.82rem;
+  }
+  .quick-chip {
+    background: rgba(56,189,248,0.14);
+    border: 1px solid rgba(56,189,248,0.35);
+    color: #bae6fd;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .quick-chip:hover { background: rgba(56,189,248,0.28); }
   .btn-outline {
     background: transparent;
     border-color: var(--border);
@@ -305,6 +344,22 @@
 
   <div class="warn-dup" id="dup-warning"></div>
 
+  <!-- Barra de mensajes a toda la clase -->
+  <div class="broadcast-box detail-only">
+    <div class="broadcast-row">
+      <strong style="font-size:0.88rem;color:#fde68a;">📢 Mensaje en pantalla a TODA la clase:</strong>
+      <input type="text" id="broadcast-in" class="msg-input" placeholder="Escribe un aviso, pista o instrucción para todos los Chromebooks..." onkeydown="if(event.key==='Enter')sendBroadcastMsg()">
+      <button class="btn" onclick="sendBroadcastMsg()">📨 Enviar a todos</button>
+    </div>
+    <div class="broadcast-row">
+      <span style="font-size:0.75rem;color:var(--muted);">Avisos rápidos (1 clic):</span>
+      <button class="quick-chip" onclick="sendBroadcastPreset('🤫 Bajad el volumen de trabajo en equipo: la próxima llamada de atención resta 1 vida.')">🤫 Bajad volumen</button>
+      <button class="quick-chip" onclick="sendBroadcastPreset('⏰ Quedan 5 minutos para terminar esta fase.')">⏰ Quedan 5 min</button>
+      <button class="quick-chip" onclick="sendBroadcastPreset('🔐 Pasad ya a la pestaña 6: LA PRUEBA DEFINITIVA (por turnos en silencio).')">🔐 Ir a Prueba Definitiva</button>
+      <button class="quick-chip" onclick="sendBroadcastPreset('📤 Últimos minutos: completad Ficha 6 y copiad el informe en Google Classroom.')">📤 Ir a Entregar</button>
+    </div>
+  </div>
+
   <div class="grid" id="groups-grid"></div>
 </div>
 
@@ -499,6 +554,51 @@ function sendCustomLives(g) {
   sendRestoreToGroup(g, payload);
 }
 
+function showActionToast(msg) {
+  const fb = document.getElementById('push-feedback');
+  if (fb) {
+    fb.style.display = 'block';
+    fb.textContent = msg;
+  }
+}
+
+function adjustGroupLives(g, delta) {
+  const reason = delta < 0
+    ? 'Llamada de atención del profesor (−1 vida).'
+    : 'Vida extra concedida por el profesor (+1 vida).';
+  const cmd = { action: 'adjust_lives', ts: Date.now(), delta: delta, reason: reason };
+  activeSockets.forEach(s => s.publish && s.publish(CMD_TOPIC_PREFIX + g, cmd, false));
+  showActionToast(`${delta < 0 ? '💔 Quitada 1 vida' : '❤️ Sumada 1 vida'} en directo al Grupo ${g}.`);
+}
+
+function sendGroupMsg(g) {
+  const inp = document.getElementById('gmsg-' + g);
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  const cmd = { action: 'teacher_msg', ts: Date.now(), text: text };
+  activeSockets.forEach(s => s.publish && s.publish(CMD_TOPIC_PREFIX + g, cmd, false));
+  inp.value = '';
+  inp.blur();
+  showActionToast(`📨 Mensaje enviado a la pantalla del Grupo ${g}: «${text}»`);
+}
+
+function sendBroadcastMsg() {
+  const inp = document.getElementById('broadcast-in');
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  sendBroadcastPreset(text);
+  inp.value = '';
+  inp.blur();
+}
+
+function sendBroadcastPreset(text) {
+  const cmd = { action: 'teacher_msg', ts: Date.now(), text: text };
+  activeSockets.forEach(s => s.publish && s.publish('pcsa/3esod/estante/9c4e7b1a/cmd/all', cmd, false));
+  showActionToast(`📢 Mensaje enviado a TODA la clase: «${text}»`);
+}
+
 function updateConnUI() {
   const dot = document.getElementById('conn-dot');
   const lbl = document.getElementById('conn-label');
@@ -624,7 +724,11 @@ function renderDashboard() {
       <div class="g-card ${stateCls}">
         <div class="g-top">
           <div class="g-title">Grupo ${g} <span class="status-tag ${tagCls}">${tagTxt}</span></div>
-          <div class="lives-box">❤️ ${d ? (d.effLives || d.lives || 0) : shownLives}${needsRestoreHint ? ` <small>(ayer: ${bk.lives})</small>` : ''}</div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button class="btn btn-danger btn-sm detail-only" title="Quitar 1 vida por llamada de atención" onclick="adjustGroupLives(${g},-1)">💔 −1</button>
+            <div class="lives-box">❤️ ${d ? (d.effLives !== undefined ? d.effLives : (d.lives || 0)) : shownLives}${needsRestoreHint ? ` <small>(ayer: ${bk.lives})</small>` : ''}</div>
+            <button class="btn btn-ok btn-sm detail-only" title="Sumar 1 vida" onclick="adjustGroupLives(${g},1)">+1</button>
+          </div>
         </div>
         <div class="members-line">${memHtml}</div>
         <div class="tab-now">📍 ${escapeHtml(TAB_LABELS[d?.tab] || 'Sesión 1 de ayer')}</div>
@@ -649,11 +753,15 @@ function renderDashboard() {
         </div>
 
         <div class="ctrl-bar detail-only">
-          <span style="font-size:0.76rem;color:#86efac;">${needsRestoreHint ? '⚠️ Chromebook nuevo · Restaurar:' : 'Enviar vidas S1:'}</span>
+          <span style="font-size:0.76rem;color:#86efac;">${needsRestoreHint ? '⚠️ Restaurar S1:' : 'Fijar vidas S1:'}</span>
           <div style="display:flex;gap:5px;align-items:center;">
             <input type="number" id="custom-lv-${g}" min="0" max="10" value="${defaultInputLives}">
-            <button class="btn btn-ok" style="padding:4px 9px;font-size:0.76rem;" onclick="sendCustomLives(${g})">📤 Enviar a G${g}</button>
+            <button class="btn btn-ok btn-sm" onclick="sendCustomLives(${g})">📤 Fijar</button>
           </div>
+        </div>
+        <div class=" detail-only" style="display:flex;gap:5px;margin-top:2px;">
+          <input type="text" id="gmsg-${g}" class="msg-input" placeholder="💬 Mensaje directo al Grupo ${g}..." onkeydown="if(event.key==='Enter')sendGroupMsg(${g})">
+          <button class="btn btn-sm" onclick="sendGroupMsg(${g})" title="Enviar mensaje a la pantalla del Grupo ${g}">📨</button>
         </div>
       </div>
     `;
